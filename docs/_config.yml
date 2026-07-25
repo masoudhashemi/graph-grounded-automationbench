@@ -3,8 +3,6 @@ description: A neuro-symbolic graph-grounded agent evaluated on AutomationBench
 url: https://masoudhashemi.github.io
 baseurl: /graph-grounded-automationbench
 theme: minima
-author:
-  name: Masoud Hashemi
-  github: masoudhashemi
+author: Masoud Hashemi
 header_pages:
   - index.md

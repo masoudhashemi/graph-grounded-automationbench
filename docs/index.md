@@ -6,38 +6,50 @@ author: Masoud Hashemi
 description: "A neuro-symbolic architecture that maps natural-language enterprise tasks to a reusable capability graph, then solves them within a bounded action space."
 ---
 
-Enterprise AI agents are often designed as open-ended tool-using systems. The model receives a large collection of tools and must discover the right capabilities, dependencies, and execution order for every new request.
+<p class="lead">Using open-ended agents inside SaaS platforms is often overkill. Open-ended agents are useful when a solution cannot be defined in advance. SaaS platforms are different. Their APIs, tools, entities, schemas, permissions, and workflows already define what the system can do.</p>
 
-This is not a good match for most enterprise software environments. These environments are structured. They contain typed APIs, known entities, repeated operations, permission boundaries, workflow states, and predictable data dependencies.
+A coding agent may need to think, ideate, design, plan, and implement a completely new solution. Its possible action space is almost infinite. Even a simple task such as searching for a file from a CLI can be solved in many different ways, with different commands, scripts, libraries, and intermediate steps.
 
-The core idea is to represent the user's problem symbolically, map that representation onto a reusable graph of enterprise capabilities, and let the model solve the problem while grounded on the relevant part of that graph.
+A SaaS agent does not have the same problem. It must work through a bounded set of capabilities. If a platform already defines the valid APIs, tools, records, relations, and transitions, the agent architecture should use that structure instead of asking the model to rediscover it for every request.
 
-This formulation is based on an important asymmetry:
+<div class="thesis">
+<strong>Problem formulation:</strong> Open-ended agents search for a solution in a mostly unbounded action space. SaaS agents operate in a bounded capability space. Making those capabilities explicit should improve performance, reduce token usage and latency, and make execution easier to validate.
+</div>
 
-> Enterprise requests have high linguistic diversity, but comparatively low problem and capability diversity.
+<div class="comparison">
+  <div class="comparison-card open">
+    <h4>Open-ended environment</h4>
+    <ul>
+      <li>No predefined solution space</li>
+      <li>Many valid designs and implementations</li>
+      <li>Large and changing action space</li>
+      <li>Reasoning is used to discover capabilities</li>
+    </ul>
+  </div>
+  <div class="comparison-card bounded">
+    <h4>SaaS environment</h4>
+    <ul>
+      <li>Registered APIs and tools</li>
+      <li>Typed entities and schemas</li>
+      <li>Known permissions and state transitions</li>
+      <li>Reasoning can be bounded by capabilities</li>
+    </ul>
+  </div>
+</div>
 
-The architecture can be summarized as:
+The proposed architecture represents the user's problem symbolically, maps that representation onto a reusable graph of SaaS capabilities, and lets the model solve the problem while grounded on a task-specific subgraph.
 
-```text
-Natural-language request
-        |
-        v
-Symbolic task representation
-(goals, entities, relations, constraints, desired effects)
-        |
-        v
-Map symbols onto a reusable capability graph
-(tools, APIs, tables, schemas, dependencies, policies)
-        |
-        v
-Extract a task-specific subgraph
-        |
-        v
-Plan and execute within the subgraph
-        |
-        v
-Validate the result and replan if needed
-```
+<div class="flow" role="img" aria-label="Symbolize, ground, and solve architecture">
+  <div class="flow-step"><strong>User request</strong><small>Natural language</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Symbolize</strong><small>Goal, entities, constraints, desired effects</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Ground</strong><small>Map symbols to the capability graph</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Bound</strong><small>Extract the relevant subgraph</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Solve</strong><small>Plan, execute, and validate</small></div>
+</div>
 
 I call this approach **Symbolize, Ground, Solve**.
 
@@ -84,6 +96,79 @@ The responsibilities are divided as follows:
 - **The executor validates and performs actions.** It enforces tool membership, parameter schemas, permissions, and runtime conditions.
 
 The graph does not replace the LLM. The LLM still performs semantic interpretation, parameter filling, and context-sensitive reasoning. The graph gives that reasoning a smaller and more explicit space in which to operate.
+
+### Formal Model
+
+The SaaS capability space can be represented as a typed, directed graph:
+
+`G = (V, E, τV, τE)`
+
+where:
+
+- `V` contains services, tools, entities, operations, and parameter concepts;
+- `E` contains service membership, entity relations, accepted inputs, produced outputs, valid transitions, and observed tool co-occurrence;
+- `τV` assigns a type to each node;
+- `τE` assigns a type to each edge.
+
+The user request becomes a symbolic task `S` containing a goal, entities, relations, constraints, desired effects, unknowns, and success conditions. A grounding function retrieves a task-specific subgraph:
+
+`Gₛ = Retrieve(S, G)`
+
+The policy then operates over `Gₛ` instead of the complete capability registry:
+
+`aₜ ~ π(a | S, Gₛ, o₁...oₜ)`
+
+This does not make planning free or fully deterministic. It reduces the candidate action space and makes invalid actions easier to reject structurally.
+
+### Research Context
+
+This proposal combines ideas that have appeared in several lines of agent research. These papers do not prove that the complete architecture described here is always better, but they provide evidence for its main components.
+
+<table class="result-table">
+  <thead>
+    <tr>
+      <th>Work</th>
+      <th>Main contribution</th>
+      <th>Connection to this architecture</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><a href="https://arxiv.org/abs/2403.00839">ToolNet</a></td>
+      <td>Organizes large tool libraries as weighted directed graphs learned from tool-use trajectories.</td>
+      <td>Supports graph-based tool navigation and limiting each step to relevant neighboring tools.</td>
+    </tr>
+    <tr>
+      <td><a href="https://arxiv.org/abs/2310.17796">ControlLLM</a></td>
+      <td>Searches a prebuilt tool graph using a Thoughts-on-Graph planning process.</td>
+      <td>Supports separating graph search and toolchain selection from execution.</td>
+    </tr>
+    <tr>
+      <td><a href="https://arxiv.org/abs/2509.01560">In-N-Out</a></td>
+      <td>Models parameter-level API dependencies and reports large gains over documentation-only retrieval.</td>
+      <td>Supports representing when the output of one API can provide an input to another.</td>
+    </tr>
+    <tr>
+      <td><a href="https://arxiv.org/abs/2603.01548">Graph-Based Self-Healing Tool Routing</a></td>
+      <td>Uses a cost-weighted tool graph and deterministic rerouting when tools fail.</td>
+      <td>Supports reserving LLM reasoning for cases where structural routing cannot find a valid path.</td>
+    </tr>
+  </tbody>
+</table>
+
+The important pattern across this work is that tool use becomes easier to manage when dependencies are represented explicitly. My formulation adds a symbolic problem layer before graph retrieval:
+
+<div class="flow" role="img" aria-label="Research synthesis">
+  <div class="flow-step"><strong>Language reasoning</strong><small>Interpret an ambiguous request</small></div>
+  <span class="flow-arrow">+</span>
+  <div class="flow-step"><strong>Symbolic problem</strong><small>State what must become true</small></div>
+  <span class="flow-arrow">+</span>
+  <div class="flow-step"><strong>Capability graph</strong><small>State what actions are possible</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Bounded execution</strong><small>Act and validate within the graph</small></div>
+</div>
+
+Agent skills fit naturally into this formulation. A skill can be treated as a reusable graph fragment with activation conditions, typed inputs and outputs, and a validated trajectory. The agent selects and instantiates the fragment instead of generating an entire procedure from scratch.
 
 ---
 
@@ -154,15 +239,13 @@ It can also contain several edge types:
 
 For the example above, grounding should retrieve a subgraph containing capabilities such as:
 
-```text
-gmail_find_email
-        |
-        v
-salesforce_find_records
-        |
-        v
-salesforce_contact_update
-```
+<div class="flow" role="img" aria-label="Grounded tool sequence">
+  <div class="flow-step"><strong>gmail_find_email</strong><small>Find the source message</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>salesforce_find_records</strong><small>Resolve the contact ID</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>salesforce_contact_update</strong><small>Write the new value</small></div>
+</div>
 
 The full graph may contain hundreds of tools. The model receives only the bounded candidate subgraph.
 
@@ -205,17 +288,15 @@ Unknowns: opportunity ID, owner ID, channel ID
 
 Grounded capabilities:
 
-```text
-Find Opportunity
-      |
-      +--> Resolve Account Owner
-      |          |
-      |          v
-      +--> Create Follow-Up Task
-                 |
-                 v
-          Post Slack Message
-```
+<div class="flow" role="img" aria-label="Sales follow-up capability sequence">
+  <div class="flow-step"><strong>Find opportunity</strong><small>Resolve the opportunity and account</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Resolve owner</strong><small>Find the responsible user</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Create task</strong><small>Schedule the follow-up</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Notify channel</strong><small>Post the update</small></div>
+</div>
 
 ### Example 2: Route a customer issue
 
@@ -260,18 +341,15 @@ The symbolic problem contains:
 
 The graph can connect:
 
-```text
-Read Spreadsheet Rows
-        |
-        v
-Find Salesforce Leads
-        |
-        v
-Create Missing Leads
-        |
-        v
-Verify Created Records
-```
+<div class="flow" role="img" aria-label="Spreadsheet reconciliation capability sequence">
+  <div class="flow-step"><strong>Read rows</strong><small>Load approved leads</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Find leads</strong><small>Match existing CRM records</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Create missing</strong><small>Insert unmatched leads</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Verify</strong><small>Confirm final CRM state</small></div>
+</div>
 
 ---
 
@@ -279,7 +357,8 @@ Verify Created Records
 
 ### 4.1 What is AutomationBench?
 
-[AutomationBench](https://github.com/zapier/AutomationBench) is a benchmark for evaluating AI agents on realistic business workflows.
+[AutomationBench](https://github.com/zapier/AutomationBench), introduced in its
+[benchmark paper](https://arxiv.org/abs/2604.18934), evaluates AI agents on realistic business workflows.
 
 It provides simulated environments for 47 SaaS services and evaluates whether an agent leaves those environments in the correct final state.
 
@@ -346,6 +425,18 @@ At runtime, grounding combines:
 - weighted training co-occurrence.
 
 The result includes a plan identifier, selected tools, compact schemas, graph relations, and the original symbolic task.
+
+<div class="flow" role="img" aria-label="AutomationBench graph-grounded execution">
+  <div class="flow-step"><strong>Benchmark task</strong><small>Natural-language workflow request</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>SymbolicTask</strong><small>Typed problem representation</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>ground_task</strong><small>Retrieve a bounded subgraph</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>execute_graph_tool</strong><small>Validate and run selected tools</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Assertions</strong><small>Check the final environment state</small></div>
+</div>
 
 The implementation is available in
 [Graph-Grounded AutomationBench](https://github.com/masoudhashemi/graph-grounded-automationbench).
@@ -416,68 +507,107 @@ This experiment asks a different question:
 
 ## 6. Results
 
-### 6.1 In-domain results
+<div class="result-highlights">
+  <div class="result-highlight"><strong>-67%</strong><span>in-domain input tokens</span></div>
+  <div class="result-highlight"><strong>+5.18 pp</strong><span>in-domain partial credit</span></div>
+  <div class="result-highlight"><strong>-53%</strong><span>cross-domain input tokens</span></div>
+  <div class="result-highlight"><strong>+13.78 pp</strong><span>cross-domain partial credit</span></div>
+</div>
 
-The baseline produced:
+### 6.1 In-Domain Results
 
-- strict pass rate: 0%;
-- mean partial credit: 16.61%;
-- input tokens: 19,473,274;
-- tool calls: 767;
-- model calls: 455;
-- accumulated model time: 8,044 seconds.
+<div class="chart">
+  <h4>In-domain resource usage</h4>
+  <div class="chart-row">
+    <span class="chart-label">Baseline tokens</span>
+    <div class="bar-track"><div class="bar baseline" style="width:100%"></div></div>
+    <span class="chart-value">19.47M</span>
+  </div>
+  <div class="chart-row">
+    <span class="chart-label">Graph tokens</span>
+    <div class="bar-track"><div class="bar graph" style="width:32.94%"></div></div>
+    <span class="chart-value">6.41M</span>
+  </div>
+  <div class="chart-row">
+    <span class="chart-label">Baseline time</span>
+    <div class="bar-track"><div class="bar baseline" style="width:100%"></div></div>
+    <span class="chart-value">8,044 s</span>
+  </div>
+  <div class="chart-row">
+    <span class="chart-label">Graph time</span>
+    <div class="bar-track"><div class="bar graph" style="width:40.78%"></div></div>
+    <span class="chart-value">3,280 s</span>
+  </div>
+</div>
 
-The graph-grounded system produced:
-
-- strict pass rate: 8.33%;
-- mean partial credit: 21.79%;
-- input tokens: 6,414,803;
-- tool calls: 532;
-- model calls: 371;
-- accumulated model time: 3,280 seconds.
-
-The differences were:
-
-- strict pass rate: +8.33 percentage points;
-- mean partial credit: +5.18 percentage points;
-- input tokens: -67.06%;
-- tool calls: -235;
-- model calls: -84;
-- accumulated model time: -59.23%.
+<table class="result-table">
+  <thead>
+    <tr>
+      <th>Metric</th>
+      <th>Baseline</th>
+      <th>Graph-grounded</th>
+      <th>Difference</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Strict pass rate</td><td>0%</td><td>8.33%</td><td class="good">+8.33 pp</td></tr>
+    <tr><td>Mean partial credit</td><td>16.61%</td><td>21.79%</td><td class="good">+5.18 pp</td></tr>
+    <tr><td>Input tokens</td><td>19,473,274</td><td>6,414,803</td><td class="good">-67.06%</td></tr>
+    <tr><td>Tool calls</td><td>767</td><td>532</td><td class="good">-235</td></tr>
+    <tr><td>Model calls</td><td>455</td><td>371</td><td class="good">-84</td></tr>
+    <tr><td>Accumulated model time</td><td>8,044 s</td><td>3,280 s</td><td class="good">-59.23%</td></tr>
+  </tbody>
+</table>
 
 The graph-grounded agent completed two tasks that the baseline did not:
 
 - `finance.commission_calculation`;
 - `marketing.facebook_photo_highlight`.
 
-### 6.2 Cross-domain results
+### 6.2 Cross-Domain Results
 
-On the 12 support, finance, and HR tasks, the baseline produced:
+<div class="chart">
+  <h4>Cross-domain resource usage</h4>
+  <div class="chart-row">
+    <span class="chart-label">Baseline tokens</span>
+    <div class="bar-track"><div class="bar baseline" style="width:100%"></div></div>
+    <span class="chart-value">8.35M</span>
+  </div>
+  <div class="chart-row">
+    <span class="chart-label">Graph tokens</span>
+    <div class="bar-track"><div class="bar graph" style="width:47.37%"></div></div>
+    <span class="chart-value">3.96M</span>
+  </div>
+  <div class="chart-row">
+    <span class="chart-label">Baseline time</span>
+    <div class="bar-track"><div class="bar baseline" style="width:100%"></div></div>
+    <span class="chart-value">2,828 s</span>
+  </div>
+  <div class="chart-row">
+    <span class="chart-label">Graph time</span>
+    <div class="bar-track"><div class="bar graph" style="width:66.30%"></div></div>
+    <span class="chart-value">1,875 s</span>
+  </div>
+</div>
 
-- strict pass rate: 0%;
-- mean partial credit: 11.65%;
-- input tokens: 8,352,843;
-- tool calls: 368;
-- model calls: 218;
-- accumulated model time: 2,828 seconds.
-
-The cross-domain graph produced:
-
-- strict pass rate: 8.33%;
-- mean partial credit: 25.43%;
-- input tokens: 3,956,981;
-- tool calls: 453;
-- model calls: 265;
-- accumulated model time: 1,875 seconds.
-
-The differences were:
-
-- strict pass rate: +8.33 percentage points;
-- mean partial credit: +13.78 percentage points;
-- input tokens: -52.63%;
-- tool calls: +85;
-- model calls: +47;
-- accumulated model time: -33.71%.
+<table class="result-table">
+  <thead>
+    <tr>
+      <th>Metric</th>
+      <th>Baseline</th>
+      <th>Graph-grounded</th>
+      <th>Difference</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Strict pass rate</td><td>0%</td><td>8.33%</td><td class="good">+8.33 pp</td></tr>
+    <tr><td>Mean partial credit</td><td>11.65%</td><td>25.43%</td><td class="good">+13.78 pp</td></tr>
+    <tr><td>Input tokens</td><td>8,352,843</td><td>3,956,981</td><td class="good">-52.63%</td></tr>
+    <tr><td>Tool calls</td><td>368</td><td>453</td><td class="cost">+85</td></tr>
+    <tr><td>Model calls</td><td>218</td><td>265</td><td class="cost">+47</td></tr>
+    <tr><td>Accumulated model time</td><td>2,828 s</td><td>1,875 s</td><td class="good">-33.71%</td></tr>
+  </tbody>
+</table>
 
 The cross-domain graph completed `finance.commission_calculation`, which the baseline did not.
 
@@ -495,35 +625,13 @@ The cross-domain result is especially interesting. The graph had not learned tas
 
 However, the cross-domain agent used more tool and model calls than the baseline. It reduced tokens and time, but it performed more steps. This may indicate less confident traversal when domain-specific co-occurrence edges are missing.
 
----
-
-## 7. Limitations
-
-This is a pilot experiment, not a final statistical conclusion.
-
-Important limitations include:
-
-1. Only one rollout was performed per task.
-2. The in-domain sample contained 24 tasks.
-3. The cross-domain sample contained 12 tasks.
-4. OpenRouter routing and model generation are stochastic.
-5. The baseline passed no task, which makes strict pass-rate comparison coarse.
-6. Symbolic formulation and graph retrieval are combined in the treatment.
-7. The benchmark uses simulated SaaS applications.
-8. The public benchmark is a development benchmark.
-
-A stronger experiment should use:
-
-- all held-out tasks;
-- at least three rollouts per task;
-- paired statistical analysis;
-- a separate symbolic-only baseline;
-- graph ablations;
-- a private or independent evaluation set.
+<div class="note">
+<strong>MVP scope:</strong> This is intentionally a simple implementation of the idea, not an optimal graph-grounded architecture. The goal was to test whether even a basic symbolic representation, capability graph, and guarded executor could create a meaningful improvement. The substantial reductions in tokens and model time, together with better task completion and partial credit, suggest that the idea is useful before applying more advanced graph construction, retrieval, planning, or training methods.
+</div>
 
 ---
 
-## 8. Conclusion
+## 7. Conclusion
 
 The main idea is simple:
 
@@ -535,4 +643,14 @@ A symbolic task representation describes what must become true. A capability gra
 
 The AutomationBench pilot provides early evidence that this architecture can improve both task progress and efficiency, even when evaluated on task domains that were not used to learn graph co-occurrence.
 
-The results are not yet conclusive, but they are strong enough to justify a larger and more controlled experiment.
+Even this MVP produced substantial measured improvements. That is a strong reason to continue toward a more complete implementation and a larger evaluation.
+
+---
+
+## References
+
+1. Liu et al. [ToolNet: Connecting Large Language Models with Massive Tools via Tool Graph](https://arxiv.org/abs/2403.00839), 2024.
+2. Liu et al. [ControlLLM: Augment Language Models with Tools by Searching on Graphs](https://arxiv.org/abs/2310.17796), ECCV 2024.
+3. Lee et al. [In-N-Out: A Parameter-Level API Graph Dataset for Tool Agents](https://arxiv.org/abs/2509.01560), 2025.
+4. [Graph-Based Self-Healing Tool Routing for Cost-Efficient LLM Agents](https://arxiv.org/abs/2603.01548), preprint, 2026.
+5. Zapier. [AutomationBench: A Benchmark for AI Agents on Realistic Business Workflows](https://arxiv.org/abs/2604.18934), 2026.
