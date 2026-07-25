@@ -611,7 +611,27 @@ The graph-grounded agent completed two tasks that the baseline did not:
 
 The cross-domain graph completed `finance.commission_calculation`, which the baseline did not.
 
-### 6.3 What do these results suggest?
+### 6.3 Updating the Graph Over Time
+
+The capability graph does not need to remain static. As users complete tasks with the agent, successful and validated trajectories can be used to update tool co-occurrence, ordering, aliases, and data-flow edges.
+
+<div class="flow" role="img" aria-label="Continuous capability graph improvement">
+  <div class="flow-step"><strong>New requests</strong><small>Users introduce new domains and workflows</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Validated execution</strong><small>Keep successful, policy-compliant trajectories</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Graph update</strong><small>Add or reweight capability relations</small></div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-step"><strong>Better grounding</strong><small>Retrieve stronger subgraphs for later requests</small></div>
+</div>
+
+This provides a practical way to expand beyond the original graph domains. When users start using the agent for a new domain, the system can initially rely on stable tool schemas and general structural relations. As more validated tasks are completed, the graph accumulates domain-specific knowledge. Keeping these relations current can help preserve performance and efficiency as the SaaS environment and its usage patterns evolve.
+
+The cross-domain experiment is an early version of this situation. The graph had no task-derived co-occurrence from support, finance, or HR, but it still improved partial credit and reduced tokens and model time. In a deployed system, validated usage from those domains could then be incorporated into later graph versions.
+
+This update process should not learn from every attempted trajectory. Failed executions, policy violations, and unverified outputs should not strengthen graph edges. Updates should be based on successful outcomes and should retain schema, permission, and safety constraints.
+
+### 6.4 What Do These Results Suggest?
 
 The strongest result is efficiency.
 
@@ -642,6 +662,8 @@ Enterprise requests may be linguistically diverse, but they often reuse the same
 A symbolic task representation describes what must become true. A capability graph describes what the environment makes possible. Grounding connects the two.
 
 The AutomationBench pilot provides early evidence that this architecture can improve both task progress and efficiency, even when evaluated on task domains that were not used to learn graph co-occurrence.
+
+The graph can then improve with use. Validated trajectories from new workflows and domains can update its relations, allowing the system to accumulate capability knowledge without asking the model to rediscover the whole environment for every request.
 
 Even this MVP produced substantial measured improvements. That is a strong reason to continue toward a more complete implementation and a larger evaluation.
 
