@@ -21,7 +21,7 @@ The implementation includes:
 - Qwen XML tool-call recovery for OpenRouter responses.
 
 The accompanying article is available at
-[Symbolize, Ground, Solve](https://masoudhashemi.github.io/graph-grounded-automationbench/symbolize-ground-solve/).
+[Symbolize, Ground, Solve](https://masoudhashemi.github.io/graph-grounded-automationbench/).
 
 This repository is based on
 [Zapier AutomationBench](https://github.com/zapier/AutomationBench).
