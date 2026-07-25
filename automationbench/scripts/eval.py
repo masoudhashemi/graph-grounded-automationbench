@@ -137,10 +137,32 @@ async def run_evaluation(
     toolset: str = "zapier",
     max_concurrent: int = 100,
     search_top_k: int | None = None,
+    dataset_split: str | None = None,
+    per_domain_examples: int | None = None,
 ) -> None:
     """Run AutomationBench evaluation."""
     # Create dataset and rubric
     dataset = get_combined_dataset(domains)
+    if dataset_split:
+        from automationbench.graph.split import (
+            build_split_manifest,
+            select_balanced_split,
+            select_split,
+        )
+
+        manifest = build_split_manifest(dataset)
+        if per_domain_examples is None:
+            dataset = select_split(dataset, manifest, dataset_split)
+        else:
+            dataset = select_balanced_split(
+                dataset,
+                manifest,
+                dataset_split,
+                per_domain_examples,
+            )
+        console.print(f"[key]Dataset split:[/key] {dataset_split} ({len(dataset)} tasks)")
+    elif per_domain_examples is not None:
+        raise ValueError("--per-domain-examples requires --dataset-split")
 
     # Skip first N tasks if requested
     if skip > 0:
@@ -479,8 +501,20 @@ Examples:
         "--toolset",
         type=str,
         default="api",
-        choices=["zapier", "limited_zapier", "api"],
-        help="Toolset to use: 'api' (default) for REST API tools, 'zapier' for meta-tools discovery mode, 'limited_zapier' for per-task tool lists",
+        choices=["zapier", "graph_zapier", "limited_zapier", "api"],
+        help="Toolset: API search, BM25 Zapier search, graph-grounded Zapier search, or oracle-limited Zapier tools",
+    )
+    parser.add_argument(
+        "--dataset-split",
+        choices=["train", "heldout"],
+        default=None,
+        help="Use the deterministic graph-training or held-out half of each domain",
+    )
+    parser.add_argument(
+        "--per-domain-examples",
+        type=int,
+        default=None,
+        help="With --dataset-split, select a stable balanced count from each domain",
     )
     parser.add_argument(
         "--max-concurrent",
@@ -580,6 +614,8 @@ Examples:
             toolset=args.toolset,
             max_concurrent=args.max_concurrent,
             search_top_k=args.search_top_k,
+            dataset_split=args.dataset_split,
+            per_domain_examples=args.per_domain_examples,
         )
     )
 
@@ -587,7 +623,13 @@ Examples:
     # merge them in, so the final file is guaranteed abort-free. Runs after the
     # main loop (separate event loop), healing the exported file in place. A
     # full-dataset run with --skip/--tasks slicing is left alone (partial by design).
-    if args.ensure_complete and export_json and not args.tasks and args.skip == 0:
+    if (
+        args.ensure_complete
+        and export_json
+        and not args.tasks
+        and args.skip == 0
+        and args.dataset_split is None
+    ):
         from automationbench.scripts.complete_run import heal_run_file
 
         heal_run_file(

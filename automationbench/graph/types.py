@@ -1,0 +1,96 @@
+"""Serializable types for the capability graph."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+
+@dataclass(frozen=True)
+class SymbolicTask:
+    """Request-specific problem representation created by the LLM."""
+
+    goal: str
+    entities: tuple[str, ...] = ()
+    relations: tuple[str, ...] = ()
+    constraints: tuple[str, ...] = ()
+    desired_effects: tuple[str, ...] = ()
+    unknowns: tuple[str, ...] = ()
+    success_conditions: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.goal.strip():
+            raise ValueError("A symbolic task requires a non-empty goal")
+
+    @property
+    def retrieval_text(self) -> str:
+        """Flatten symbols for lexical anchoring while preserving their roles."""
+        sections = [
+            f"goal: {self.goal}",
+            f"entities: {'; '.join(self.entities)}",
+            f"relations: {'; '.join(self.relations)}",
+            f"constraints: {'; '.join(self.constraints)}",
+            f"desired effects: {'; '.join(self.desired_effects)}",
+            f"unknowns: {'; '.join(self.unknowns)}",
+            f"success conditions: {'; '.join(self.success_conditions)}",
+        ]
+        return " ".join(section for section in sections if not section.endswith(": "))
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "goal": self.goal,
+            "entities": list(self.entities),
+            "relations": list(self.relations),
+            "constraints": list(self.constraints),
+            "desired_effects": list(self.desired_effects),
+            "unknowns": list(self.unknowns),
+            "success_conditions": list(self.success_conditions),
+        }
+
+
+@dataclass(frozen=True)
+class CapabilityNode:
+    id: str
+    kind: str
+    name: str
+    attributes: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class CapabilityEdge:
+    source: str
+    target: str
+    kind: str
+    weight: float = 1.0
+    provenance: str = "schema"
+    confidence: float = 1.0
+    attributes: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class CapabilityGraph:
+    version: str
+    nodes: dict[str, CapabilityNode]
+    edges: list[CapabilityEdge]
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "version": self.version,
+            "metadata": self.metadata,
+            "nodes": [asdict(node) for node in self.nodes.values()],
+            "edges": [asdict(edge) for edge in self.edges],
+        }
+
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> CapabilityGraph:
+        nodes = {
+            raw["id"]: CapabilityNode(**raw)
+            for raw in value.get("nodes", [])
+        }
+        return cls(
+            version=value["version"],
+            metadata=value.get("metadata", {}),
+            nodes=nodes,
+            edges=[CapabilityEdge(**raw) for raw in value.get("edges", [])],
+        )

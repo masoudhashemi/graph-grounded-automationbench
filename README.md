@@ -2,6 +2,30 @@
 
 A benchmark for evaluating AI agents on realistic business workflows.
 
+## Graph-Grounded Agent Extension
+
+This fork adds a neuro-symbolic, graph-grounded agent for AutomationBench.
+It follows three steps:
+
+1. **Symbolize** the natural-language request as a typed task containing goals, entities, relations, constraints, desired effects, unknowns, and success conditions.
+2. **Ground** the symbolic task in a reusable capability graph of services, tools, entities, operations, schemas, and task-derived co-occurrence.
+3. **Solve** the task using only the bounded subgraph, with schema validation at execution time.
+
+The implementation includes:
+
+- deterministic train and evaluation splits;
+- in-domain and cross-domain graph construction;
+- the `ground_task` and `execute_graph_tool` meta-tools;
+- compact graph retrieval for lower context usage;
+- paired experiment comparison utilities;
+- Qwen XML tool-call recovery for OpenRouter responses.
+
+The accompanying article is available at
+[Symbolize, Ground, Solve](https://masoudhashemi.github.io/symbolize-ground-solve/).
+
+This repository is based on
+[Zapier AutomationBench](https://github.com/zapier/AutomationBench).
+
 - **White Paper:** https://arxiv.org/abs/2604.18934
 - **GitHub:** https://github.com/zapier/AutomationBench
 - **Artificial Analysis:** https://artificialanalysis.ai/evaluations/automationbench-aa

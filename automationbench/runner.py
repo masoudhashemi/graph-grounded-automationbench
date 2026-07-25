@@ -114,13 +114,22 @@ class AutomationBenchEnv(vf.StatefulToolEnv):
         # Store flags
         self.allow_all_tools = allow_all_tools
         self.toolset = toolset
-        # Meta-tools only for "zapier" toolset; "limited_zapier" and "api" use direct tool access
+        # Meta-tools are used by discovery-oriented Zapier toolsets.
         if use_meta_tools is None:
             self.use_meta_tools = toolset == "zapier"
         else:
-            self.use_meta_tools = use_meta_tools and toolset not in ("api", "limited_zapier")
+            self.use_meta_tools = use_meta_tools and toolset not in (
+                "api",
+                "limited_zapier",
+                "graph_zapier",
+            )
 
-        if self.use_meta_tools:
+        if toolset == "graph_zapier":
+            from automationbench.graph.meta import execute_graph_tool, ground_task
+
+            self.add_tool(ground_task)
+            self.add_tool(execute_graph_tool, args_to_skip=["world"])
+        elif self.use_meta_tools:
             from automationbench.tools.zapier.meta import (
                 execute_tool,
                 make_search_tools,
@@ -221,7 +230,7 @@ class AutomationBenchEnv(vf.StatefulToolEnv):
         state["initial_state"] = copy.deepcopy(initial_state_dict)
 
         # Filter tools based on task specification
-        if self.use_meta_tools:
+        if self.use_meta_tools or self.toolset == "graph_zapier":
             # Meta-tools mode: model always gets the discovery tools
             filtered_tools = self._all_tool_defs
         elif self.allow_all_tools or self.toolset == "api":

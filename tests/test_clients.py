@@ -1,9 +1,11 @@
 """Tests for OpenAIResponsesClient."""
 
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from openai.types.chat import ChatCompletion
 
 from verifiers.types import (
     AssistantMessage,
@@ -14,7 +16,11 @@ from verifiers.types import (
     UserMessage,
 )
 
-from automationbench.clients import OpenAIResponsesClient
+from automationbench.clients import (
+    OpenAIResponsesClient,
+    RetryingOpenAIChatCompletionsClient,
+    parse_xml_tool_calls,
+)
 
 
 def _make_tool(name="my_tool", description="A tool", parameters=None):
@@ -24,6 +30,63 @@ def _make_tool(name="my_tool", description="A tool", parameters=None):
     tool.description = description
     tool.parameters = parameters or {"type": "object", "properties": {}}
     return tool
+
+
+def test_parse_qwen_xml_tool_call():
+    calls = parse_xml_tool_calls(
+        """
+        I should use the graph.
+        <tool_call>
+        <function=execute_graph_tool>
+        <parameter=plan_id>abc123</parameter>
+        <parameter=tool_name>gmail_find_email</parameter>
+        <parameter=arguments>{"query":"from:jordan"}</parameter>
+        </function>
+        </tool_call>
+        """
+    )
+    assert len(calls) == 1
+    assert calls[0].name == "execute_graph_tool"
+    arguments = json.loads(calls[0].arguments)
+    assert arguments["plan_id"] == "abc123"
+    assert arguments["arguments"] == '{"query":"from:jordan"}'
+
+
+@pytest.mark.asyncio
+async def test_chat_client_recovers_tool_call_from_reasoning_content():
+    native = ChatCompletion.model_validate(
+        {
+            "id": "chat_1",
+            "created": 0,
+            "model": "qwen",
+            "object": "chat.completion",
+            "choices": [
+                {
+                    "index": 0,
+                    "finish_reason": "stop",
+                    "message": {
+                        "role": "assistant",
+                        "content": None,
+                        "reasoning_content": (
+                            "<tool_call><function=search_tools>"
+                            "<parameter=query>salesforce</parameter>"
+                            "<parameter=top_k>5</parameter>"
+                            "</function></tool_call>"
+                        ),
+                    },
+                }
+            ],
+            "usage": {
+                "prompt_tokens": 1,
+                "completion_tokens": 1,
+                "total_tokens": 2,
+            },
+        }
+    )
+    client = object.__new__(RetryingOpenAIChatCompletionsClient)
+    response = await client.from_native_response(native)
+    assert response.message.finish_reason == "tool_calls"
+    assert response.message.tool_calls[0].name == "search_tools"
 
 
 class TestToNativeTool:

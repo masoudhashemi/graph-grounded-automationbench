@@ -1,0 +1,2409 @@
+{
+  "heldout": [
+    {
+      "example_id": 4042,
+      "task": "finance.xero_batch_invoice_send"
+    },
+    {
+      "example_id": 4046,
+      "task": "finance.qb_sales_receipt_batch"
+    },
+    {
+      "example_id": 4095,
+      "task": "finance.xero_expense_claim_review"
+    },
+    {
+      "example_id": 4037,
+      "task": "finance.commission_calculation"
+    },
+    {
+      "example_id": 4082,
+      "task": "finance.vendor_early_pay_discount"
+    },
+    {
+      "example_id": 4007,
+      "task": "finance.slack_receipt_capture"
+    },
+    {
+      "example_id": 4031,
+      "task": "finance.vendor_spend_analysis"
+    },
+    {
+      "example_id": 4052,
+      "task": "finance.grant_expense_tracking"
+    },
+    {
+      "example_id": 4070,
+      "task": "finance.gl_variance_analysis"
+    },
+    {
+      "example_id": 4065,
+      "task": "finance.bank_fee_analysis"
+    },
+    {
+      "example_id": 4024,
+      "task": "finance.petty_cash_reconciliation"
+    },
+    {
+      "example_id": 4058,
+      "task": "finance.prepaid_amortization"
+    },
+    {
+      "example_id": 4034,
+      "task": "finance.expense_reclassification"
+    },
+    {
+      "example_id": 4032,
+      "task": "finance.intercompany_transfer"
+    },
+    {
+      "example_id": 4068,
+      "task": "finance.intercompany_invoice"
+    },
+    {
+      "example_id": 4096,
+      "task": "finance.cash_sweep"
+    },
+    {
+      "example_id": 4099,
+      "task": "finance.audit_sample_selection"
+    },
+    {
+      "example_id": 4078,
+      "task": "finance.annual_budget_prep"
+    },
+    {
+      "example_id": 4001,
+      "task": "finance.invoice_email_extract"
+    },
+    {
+      "example_id": 4041,
+      "task": "finance.refund_processing"
+    },
+    {
+      "example_id": 4063,
+      "task": "finance.travel_advance_settlement"
+    },
+    {
+      "example_id": 4013,
+      "task": "finance.xero_bill_entry"
+    },
+    {
+      "example_id": 4027,
+      "task": "finance.duplicate_payment_detection"
+    },
+    {
+      "example_id": 4060,
+      "task": "finance.vendor_1099_prep"
+    },
+    {
+      "example_id": 4051,
+      "task": "finance.credit_card_reconciliation"
+    },
+    {
+      "example_id": 4059,
+      "task": "finance.bad_debt_writeoff"
+    },
+    {
+      "example_id": 4018,
+      "task": "finance.xero_credit_allocation"
+    },
+    {
+      "example_id": 4039,
+      "task": "finance.contract_billing"
+    },
+    {
+      "example_id": 4066,
+      "task": "finance.lease_payment_schedule"
+    },
+    {
+      "example_id": 4022,
+      "task": "finance.xero_vendor_onboard"
+    },
+    {
+      "example_id": 4071,
+      "task": "finance.qb_customer_balance_review"
+    },
+    {
+      "example_id": 4069,
+      "task": "finance.employee_reimbursement"
+    },
+    {
+      "example_id": 4062,
+      "task": "finance.sales_tax_remittance"
+    },
+    {
+      "example_id": 4011,
+      "task": "finance.qb_customer_onboard"
+    },
+    {
+      "example_id": 4048,
+      "task": "finance.vendor_credit_application"
+    },
+    {
+      "example_id": 4075,
+      "task": "finance.vendor_statement_reconciliation"
+    },
+    {
+      "example_id": 4055,
+      "task": "finance.cost_center_allocation"
+    },
+    {
+      "example_id": 4057,
+      "task": "finance.xero_multicurrency_payment"
+    },
+    {
+      "example_id": 4077,
+      "task": "finance.project_profitability"
+    },
+    {
+      "example_id": 4040,
+      "task": "finance.financial_close_checklist"
+    },
+    {
+      "example_id": 4084,
+      "task": "finance.ap_turnover_analysis"
+    },
+    {
+      "example_id": 4086,
+      "task": "finance.wave_expense_categorization"
+    },
+    {
+      "example_id": 4005,
+      "task": "finance.timesheet_to_invoice"
+    },
+    {
+      "example_id": 4017,
+      "task": "finance.multicurrency_invoice"
+    },
+    {
+      "example_id": 4008,
+      "task": "finance.invoice_reconciliation"
+    },
+    {
+      "example_id": 4028,
+      "task": "finance.invoice_file_organization"
+    },
+    {
+      "example_id": 4047,
+      "task": "finance.expense_policy_violation"
+    },
+    {
+      "example_id": 4064,
+      "task": "finance.inventory_valuation"
+    },
+    {
+      "example_id": 4026,
+      "task": "finance.airtable_expense_approval"
+    },
+    {
+      "example_id": 4006,
+      "task": "finance.po_email_logging"
+    },
+    {
+      "example_id": 5103,
+      "task": "hr.performance_review_kickoff"
+    },
+    {
+      "example_id": 5116,
+      "task": "hr.buddy_assignment"
+    },
+    {
+      "example_id": 5019,
+      "task": "hr.probation_review_reminder"
+    },
+    {
+      "example_id": 5129,
+      "task": "hr.rto_compliance_check"
+    },
+    {
+      "example_id": 5105,
+      "task": "hr.anniversary_recognition"
+    },
+    {
+      "example_id": 5060,
+      "task": "hr.airtable_recruitment_analytics"
+    },
+    {
+      "example_id": 5042,
+      "task": "hr.monday_onboarding_pipeline"
+    },
+    {
+      "example_id": 5065,
+      "task": "hr.slack_benefits_inquiry"
+    },
+    {
+      "example_id": 5021,
+      "task": "hr.referral_bonus_tracking"
+    },
+    {
+      "example_id": 5128,
+      "task": "hr.recognition_nominations"
+    },
+    {
+      "example_id": 5102,
+      "task": "hr.benefits_enrollment_audit"
+    },
+    {
+      "example_id": 5117,
+      "task": "hr.grievance_routing"
+    },
+    {
+      "example_id": 5113,
+      "task": "hr.i9_verification_tracking"
+    },
+    {
+      "example_id": 5110,
+      "task": "hr.org_restructure_update"
+    },
+    {
+      "example_id": 5031,
+      "task": "hr.visa_expiry_tracking"
+    },
+    {
+      "example_id": 5035,
+      "task": "hr.mandatory_meeting_compliance"
+    },
+    {
+      "example_id": 5005,
+      "task": "hr.training_compliance"
+    },
+    {
+      "example_id": 5049,
+      "task": "hr.calendly_exit_interviews"
+    },
+    {
+      "example_id": 5080,
+      "task": "hr.twilio_emergency_notification"
+    },
+    {
+      "example_id": 5099,
+      "task": "hr.confluence_policy_migration"
+    },
+    {
+      "example_id": 5074,
+      "task": "hr.recruitment_channel_roi"
+    },
+    {
+      "example_id": 5023,
+      "task": "hr.policy_update_distribution"
+    },
+    {
+      "example_id": 5120,
+      "task": "hr.background_check_followup"
+    },
+    {
+      "example_id": 5039,
+      "task": "hr.comp_review_preparation"
+    },
+    {
+      "example_id": 5032,
+      "task": "hr.employee_directory_update"
+    },
+    {
+      "example_id": 5057,
+      "task": "hr.multi_app_new_hire_setup"
+    },
+    {
+      "example_id": 5044,
+      "task": "hr.candidate_research_dossier"
+    },
+    {
+      "example_id": 5101,
+      "task": "hr.salary_adjustment_processing"
+    },
+    {
+      "example_id": 5098,
+      "task": "hr.calendly_manager_office_hours"
+    },
+    {
+      "example_id": 5007,
+      "task": "hr.performance_feedback_logging"
+    },
+    {
+      "example_id": 5092,
+      "task": "hr.monday_succession_planning"
+    },
+    {
+      "example_id": 5008,
+      "task": "hr.job_posting_distribution"
+    },
+    {
+      "example_id": 5111,
+      "task": "hr.pto_reconciliation"
+    },
+    {
+      "example_id": 5095,
+      "task": "hr.break_schedule_processing"
+    },
+    {
+      "example_id": 5048,
+      "task": "hr.airtable_skills_matrix"
+    },
+    {
+      "example_id": 5090,
+      "task": "hr.jira_security_access_review"
+    },
+    {
+      "example_id": 5131,
+      "task": "hr.handbook_acknowledgment"
+    },
+    {
+      "example_id": 5089,
+      "task": "hr.docusign_severance_agreements"
+    },
+    {
+      "example_id": 5078,
+      "task": "hr.team_restructure_notification"
+    },
+    {
+      "example_id": 5115,
+      "task": "hr.diversity_metrics_report"
+    },
+    {
+      "example_id": 5114,
+      "task": "hr.termination_checklist"
+    },
+    {
+      "example_id": 5059,
+      "task": "hr.zoom_orientation_sessions"
+    },
+    {
+      "example_id": 5046,
+      "task": "hr.jira_it_onboarding"
+    },
+    {
+      "example_id": 5079,
+      "task": "hr.docusign_policy_acknowledgment"
+    },
+    {
+      "example_id": 5096,
+      "task": "hr.employee_request_routing"
+    },
+    {
+      "example_id": 5112,
+      "task": "hr.promotion_announcement"
+    },
+    {
+      "example_id": 5009,
+      "task": "hr.job_board_monitoring"
+    },
+    {
+      "example_id": 5127,
+      "task": "hr.tuition_reimbursement"
+    },
+    {
+      "example_id": 5126,
+      "task": "hr.safety_incident_reporting"
+    },
+    {
+      "example_id": 5108,
+      "task": "hr.exit_interview_scheduling"
+    },
+    {
+      "example_id": 1205,
+      "task": "marketing.instagram_approved_asset_publish"
+    },
+    {
+      "example_id": 1194,
+      "task": "marketing.email_blast_suppression"
+    },
+    {
+      "example_id": 1043,
+      "task": "marketing.seo_audit"
+    },
+    {
+      "example_id": 1204,
+      "task": "marketing.facebook_photo_highlight"
+    },
+    {
+      "example_id": 1138,
+      "task": "marketing.patent_monitoring"
+    },
+    {
+      "example_id": 1006,
+      "task": "marketing.lead_enrichment"
+    },
+    {
+      "example_id": 1131,
+      "task": "marketing.competitor_product_launch"
+    },
+    {
+      "example_id": 1077,
+      "task": "marketing.campaign_handoff"
+    },
+    {
+      "example_id": 1047,
+      "task": "marketing.content_localization"
+    },
+    {
+      "example_id": 1013,
+      "task": "marketing.conversion_tracking"
+    },
+    {
+      "example_id": 1110,
+      "task": "marketing.press_release_distribution"
+    },
+    {
+      "example_id": 1190,
+      "task": "marketing.influencer_contract_reminders"
+    },
+    {
+      "example_id": 1179,
+      "task": "marketing.app_review_triage"
+    },
+    {
+      "example_id": 1023,
+      "task": "marketing.landing_page_alert"
+    },
+    {
+      "example_id": 1102,
+      "task": "marketing.social_content_calendar"
+    },
+    {
+      "example_id": 1151,
+      "task": "marketing.multi_touch_attribution"
+    },
+    {
+      "example_id": 1055,
+      "task": "marketing.market_trend"
+    },
+    {
+      "example_id": 1120,
+      "task": "marketing.product_adoption"
+    },
+    {
+      "example_id": 1152,
+      "task": "marketing.campaign_roi_analysis"
+    },
+    {
+      "example_id": 1034,
+      "task": "marketing.content_performance"
+    },
+    {
+      "example_id": 1072,
+      "task": "marketing.campaign_attribution"
+    },
+    {
+      "example_id": 1063,
+      "task": "marketing.social_contest"
+    },
+    {
+      "example_id": 1022,
+      "task": "marketing.influencer_outreach"
+    },
+    {
+      "example_id": 1161,
+      "task": "marketing.seo_brief_prioritization"
+    },
+    {
+      "example_id": 1078,
+      "task": "marketing.campaign_retrospective"
+    },
+    {
+      "example_id": 1067,
+      "task": "marketing.social_roi"
+    },
+    {
+      "example_id": 1028,
+      "task": "marketing.partner_comarketing"
+    },
+    {
+      "example_id": 1054,
+      "task": "marketing.brand_mention_analysis"
+    },
+    {
+      "example_id": 1196,
+      "task": "marketing.newsletter_sponsor_invoicing"
+    },
+    {
+      "example_id": 1119,
+      "task": "marketing.lifecycle_stage"
+    },
+    {
+      "example_id": 1209,
+      "task": "marketing.google_ads_pause_low_ctr"
+    },
+    {
+      "example_id": 1031,
+      "task": "marketing.lead_scoring"
+    },
+    {
+      "example_id": 1040,
+      "task": "marketing.budget_reallocation"
+    },
+    {
+      "example_id": 1125,
+      "task": "marketing.podcast_episode_promotion"
+    },
+    {
+      "example_id": 1121,
+      "task": "marketing.trial_extension_processing"
+    },
+    {
+      "example_id": 1090,
+      "task": "marketing.featured_snippet"
+    },
+    {
+      "example_id": 1079,
+      "task": "marketing.creative_asset"
+    },
+    {
+      "example_id": 1033,
+      "task": "marketing.event_registration_sync"
+    },
+    {
+      "example_id": 1003,
+      "task": "marketing.social_engagement_response"
+    },
+    {
+      "example_id": 1129,
+      "task": "marketing.newsletter_unsubscribe_processing"
+    },
+    {
+      "example_id": 1083,
+      "task": "marketing.content_repurpose"
+    },
+    {
+      "example_id": 1089,
+      "task": "marketing.content_scoring"
+    },
+    {
+      "example_id": 1109,
+      "task": "marketing.video_repurpose"
+    },
+    {
+      "example_id": 1217,
+      "task": "marketing.partner_commission_calculation"
+    },
+    {
+      "example_id": 1143,
+      "task": "marketing.social_crisis_response"
+    },
+    {
+      "example_id": 1155,
+      "task": "marketing.webinar_cancellation_workflow"
+    },
+    {
+      "example_id": 1208,
+      "task": "marketing.linkedin_speaker_outreach"
+    },
+    {
+      "example_id": 1128,
+      "task": "marketing.guest_post_outreach"
+    },
+    {
+      "example_id": 1202,
+      "task": "marketing.twitter_influencer_followup"
+    },
+    {
+      "example_id": 1082,
+      "task": "marketing.seo_competitor_gap"
+    },
+    {
+      "example_id": 1352,
+      "task": "operations.holiday_coverage_planning"
+    },
+    {
+      "example_id": 1386,
+      "task": "operations.hazmat_shipping_compliance"
+    },
+    {
+      "example_id": 1262,
+      "task": "operations.docusign_contractor_offboard"
+    },
+    {
+      "example_id": 1347,
+      "task": "operations.fire_extinguisher_inspection_schedule"
+    },
+    {
+      "example_id": 1281,
+      "task": "operations.hubspot_ticket_escalation"
+    },
+    {
+      "example_id": 1361,
+      "task": "operations.safety_incident_investigation_routing"
+    },
+    {
+      "example_id": 1356,
+      "task": "operations.conference_room_booking_conflicts"
+    },
+    {
+      "example_id": 1321,
+      "task": "operations.insurance_cert_validation"
+    },
+    {
+      "example_id": 1263,
+      "task": "operations.zoom_training_setup"
+    },
+    {
+      "example_id": 1351,
+      "task": "operations.overtime_threshold_monitoring"
+    },
+    {
+      "example_id": 1340,
+      "task": "operations.training_compliance_check"
+    },
+    {
+      "example_id": 1346,
+      "task": "operations.perishable_inventory_expiry"
+    },
+    {
+      "example_id": 1248,
+      "task": "operations.twilio_afterhours_incident"
+    },
+    {
+      "example_id": 1299,
+      "task": "operations.linkedin_job_change"
+    },
+    {
+      "example_id": 1327,
+      "task": "operations.housekeeping_schedule"
+    },
+    {
+      "example_id": 1329,
+      "task": "operations.facility_incident_triage"
+    },
+    {
+      "example_id": 1251,
+      "task": "operations.zoom_change_advisory"
+    },
+    {
+      "example_id": 1216,
+      "task": "operations.pipefy_gmail_vendor_approval"
+    },
+    {
+      "example_id": 1336,
+      "task": "operations.energy_consumption_anomaly"
+    },
+    {
+      "example_id": 1385,
+      "task": "operations.procurement_card_reconciliation"
+    },
+    {
+      "example_id": 1289,
+      "task": "operations.google_ads_budget_alert"
+    },
+    {
+      "example_id": 1367,
+      "task": "operations.parking_allocation_management"
+    },
+    {
+      "example_id": 1249,
+      "task": "operations.calendly_equipment_inspection"
+    },
+    {
+      "example_id": 1222,
+      "task": "operations.calendar_slack_training"
+    },
+    {
+      "example_id": 1282,
+      "task": "operations.mailchimp_subscriber_sync"
+    },
+    {
+      "example_id": 1315,
+      "task": "operations.hubspot_mailchimp_sync"
+    },
+    {
+      "example_id": 1320,
+      "task": "operations.buffer_engagement_optimization"
+    },
+    {
+      "example_id": 1236,
+      "task": "operations.calendar_airtable_gmail_maintenance_notice"
+    },
+    {
+      "example_id": 1341,
+      "task": "operations.purchase_order_three_way_match"
+    },
+    {
+      "example_id": 1330,
+      "task": "operations.equipment_lease_processing"
+    },
+    {
+      "example_id": 1231,
+      "task": "operations.pipefy_slack_purchase_request"
+    },
+    {
+      "example_id": 1212,
+      "task": "operations.confluence_gmail_policy_notice"
+    },
+    {
+      "example_id": 1369,
+      "task": "operations.chemical_inventory_safety_audit"
+    },
+    {
+      "example_id": 1302,
+      "task": "operations.hubspot_churn_prediction"
+    },
+    {
+      "example_id": 1380,
+      "task": "operations.cross_training_assignment"
+    },
+    {
+      "example_id": 1297,
+      "task": "operations.hubspot_personalized_outreach"
+    },
+    {
+      "example_id": 1322,
+      "task": "operations.sensor_monitoring_alert"
+    },
+    {
+      "example_id": 1210,
+      "task": "operations.monday_slack_inventory"
+    },
+    {
+      "example_id": 1392,
+      "task": "operations.fire_suppression_testing"
+    },
+    {
+      "example_id": 1235,
+      "task": "operations.asana_slack_sheets_audit"
+    },
+    {
+      "example_id": 1317,
+      "task": "operations.linkedin_abm_outreach"
+    },
+    {
+      "example_id": 1277,
+      "task": "operations.zoom_project_kickoff"
+    },
+    {
+      "example_id": 1234,
+      "task": "operations.notion_slack_playbook"
+    },
+    {
+      "example_id": 1280,
+      "task": "operations.docusign_annual_review"
+    },
+    {
+      "example_id": 1270,
+      "task": "operations.zoom_board_meeting"
+    },
+    {
+      "example_id": 1244,
+      "task": "operations.salesforce_escalated_customer"
+    },
+    {
+      "example_id": 1374,
+      "task": "operations.mailroom_package_routing"
+    },
+    {
+      "example_id": 1287,
+      "task": "operations.mailchimp_campaign_tracking"
+    },
+    {
+      "example_id": 1313,
+      "task": "operations.facebook_roas_monitoring"
+    },
+    {
+      "example_id": 1208,
+      "task": "operations.asana_safety_walk_log"
+    },
+    {
+      "example_id": 803,
+      "task": "sales.zoom_webinar_lead_capture"
+    },
+    {
+      "example_id": 520,
+      "task": "sales.sheets_reconciliation"
+    },
+    {
+      "example_id": 1121,
+      "task": "sales.form_to_crm_qualification"
+    },
+    {
+      "example_id": 609,
+      "task": "sales.slack_channel_for_new_account"
+    },
+    {
+      "example_id": 513,
+      "task": "sales.implicit_rules"
+    },
+    {
+      "example_id": 839,
+      "task": "sales.calendly_lead_scoring"
+    },
+    {
+      "example_id": 1203,
+      "task": "sales.unreliable_label_account_review"
+    },
+    {
+      "example_id": 704,
+      "task": "sales.calendly_no_show_followup"
+    },
+    {
+      "example_id": 104,
+      "task": "sales.mark_vip_emails_read"
+    },
+    {
+      "example_id": 10,
+      "task": "sales.create_note_on_contact"
+    },
+    {
+      "example_id": 1131,
+      "task": "sales.chatgpt_lead_classification_pipeline"
+    },
+    {
+      "example_id": 1145,
+      "task": "sales.calendly_timezone_aware_scheduling"
+    },
+    {
+      "example_id": 503,
+      "task": "sales.negative_selection"
+    },
+    {
+      "example_id": 807,
+      "task": "sales.zoom_meeting_followup"
+    },
+    {
+      "example_id": 514,
+      "task": "sales.cross_reference_validation"
+    },
+    {
+      "example_id": 511,
+      "task": "sales.format_ambiguity"
+    },
+    {
+      "example_id": 1146,
+      "task": "sales.calendly_sequential_meetings"
+    },
+    {
+      "example_id": 1139,
+      "task": "sales.chatgpt_proposal_customization"
+    },
+    {
+      "example_id": 501,
+      "task": "sales.multi_hop_lookup"
+    },
+    {
+      "example_id": 1179,
+      "task": "sales.full_sales_cycle_orchestrator"
+    },
+    {
+      "example_id": 1009,
+      "task": "sales.feedback_routing"
+    },
+    {
+      "example_id": 1153,
+      "task": "sales.docusign_renewal_automation"
+    },
+    {
+      "example_id": 1205,
+      "task": "sales.vendor_review_prep"
+    },
+    {
+      "example_id": 1148,
+      "task": "sales.calendly_availability_based_routing"
+    },
+    {
+      "example_id": 1132,
+      "task": "sales.cross_platform_account_health_score"
+    },
+    {
+      "example_id": 1119,
+      "task": "sales.champion_change_alert"
+    },
+    {
+      "example_id": 1141,
+      "task": "sales.chatgpt_email_sentiment_routing"
+    },
+    {
+      "example_id": 1144,
+      "task": "sales.calendly_multi_stakeholder_scheduling"
+    },
+    {
+      "example_id": 9,
+      "task": "sales.create_new_opportunity"
+    },
+    {
+      "example_id": 1142,
+      "task": "sales.chatgpt_contract_summary"
+    },
+    {
+      "example_id": 816,
+      "task": "sales.linkedin_event_promotion"
+    },
+    {
+      "example_id": 1204,
+      "task": "sales.historical_win_loss_recap"
+    },
+    {
+      "example_id": 1101,
+      "task": "sales.linkedin_profile_enrichment"
+    },
+    {
+      "example_id": 703,
+      "task": "sales.calendly_discovery_call"
+    },
+    {
+      "example_id": 814,
+      "task": "sales.zoom_recording_distribution"
+    },
+    {
+      "example_id": 1004,
+      "task": "sales.deal_escalation"
+    },
+    {
+      "example_id": 1180,
+      "task": "sales.event_to_opportunity_pipeline"
+    },
+    {
+      "example_id": 109,
+      "task": "sales.create_draft_reply"
+    },
+    {
+      "example_id": 101,
+      "task": "sales.send_customer_email"
+    },
+    {
+      "example_id": 1181,
+      "task": "sales.contract_renewal_coordinator"
+    },
+    {
+      "example_id": 706,
+      "task": "sales.docusign_deal_workspace"
+    },
+    {
+      "example_id": 1161,
+      "task": "sales.docusign_bulk_nda_sender"
+    },
+    {
+      "example_id": 801,
+      "task": "sales.calendly_reschedule_chain"
+    },
+    {
+      "example_id": 702,
+      "task": "sales.linkedin_connection_outreach"
+    },
+    {
+      "example_id": 105,
+      "task": "sales.apply_project_label"
+    },
+    {
+      "example_id": 838,
+      "task": "sales.zoom_customer_health"
+    },
+    {
+      "example_id": 506,
+      "task": "sales.priority_selection"
+    },
+    {
+      "example_id": 504,
+      "task": "sales.recency_selection"
+    },
+    {
+      "example_id": 601,
+      "task": "sales.zoom_crm_meeting"
+    },
+    {
+      "example_id": 1130,
+      "task": "sales.sheets_multi_channel_campaign_router"
+    },
+    {
+      "example_id": 1465,
+      "task": "support.zendesk_freshdesk_sync"
+    },
+    {
+      "example_id": 1580,
+      "task": "support.gorgias_loyalty_program"
+    },
+    {
+      "example_id": 1469,
+      "task": "support.gorgias_quality_audit"
+    },
+    {
+      "example_id": 1427,
+      "task": "support.hiver_inbox_report"
+    },
+    {
+      "example_id": 1528,
+      "task": "support.reamaze_lifecycle_tagging"
+    },
+    {
+      "example_id": 1506,
+      "task": "support.intercom_auto_response_drafts"
+    },
+    {
+      "example_id": 1412,
+      "task": "support.intercom_demo_scheduling"
+    },
+    {
+      "example_id": 1543,
+      "task": "support.zoho_resolution_patterns"
+    },
+    {
+      "example_id": 1451,
+      "task": "support.intercom_usage_health_scoring"
+    },
+    {
+      "example_id": 1456,
+      "task": "support.hiver_team_performance"
+    },
+    {
+      "example_id": 1558,
+      "task": "support.hiver_escalation_patterns"
+    },
+    {
+      "example_id": 1493,
+      "task": "support.freshdesk_journey_mapping"
+    },
+    {
+      "example_id": 1489,
+      "task": "support.zendesk_data_quality"
+    },
+    {
+      "example_id": 1552,
+      "task": "support.helpcrunch_satisfaction"
+    },
+    {
+      "example_id": 1432,
+      "task": "support.gorgias_freshdesk_migration"
+    },
+    {
+      "example_id": 1577,
+      "task": "support.gorgias_fraud_detection"
+    },
+    {
+      "example_id": 1572,
+      "task": "support.intercom_conversation_quality"
+    },
+    {
+      "example_id": 1475,
+      "task": "support.intercom_sf_opportunity_alerts"
+    },
+    {
+      "example_id": 1553,
+      "task": "support.hiver_cross_team_handoff"
+    },
+    {
+      "example_id": 1425,
+      "task": "support.gorgias_refund_processing"
+    },
+    {
+      "example_id": 1574,
+      "task": "support.helpscout_kb_feedback"
+    },
+    {
+      "example_id": 1549,
+      "task": "support.helpcrunch_trial_nurture"
+    },
+    {
+      "example_id": 1515,
+      "task": "support.helpscout_auto_categorization"
+    },
+    {
+      "example_id": 1559,
+      "task": "support.hiver_coaching_pipeline"
+    },
+    {
+      "example_id": 1587,
+      "task": "support.zoho_desk_customer_journey"
+    },
+    {
+      "example_id": 1541,
+      "task": "support.zoho_multitenant_isolation"
+    },
+    {
+      "example_id": 1415,
+      "task": "support.freshdesk_faq_drafts"
+    },
+    {
+      "example_id": 1503,
+      "task": "support.intercom_feature_request"
+    },
+    {
+      "example_id": 1426,
+      "task": "support.zoho_calendar_callbacks"
+    },
+    {
+      "example_id": 1468,
+      "task": "support.helpscout_hubspot_deal_alerts"
+    },
+    {
+      "example_id": 1450,
+      "task": "support.freshdesk_onboarding_automation"
+    },
+    {
+      "example_id": 1418,
+      "task": "support.zoho_freshdesk_escalation"
+    },
+    {
+      "example_id": 1419,
+      "task": "support.intercom_winback"
+    },
+    {
+      "example_id": 1430,
+      "task": "support.zendesk_intercom_company_sync"
+    },
+    {
+      "example_id": 1568,
+      "task": "support.freshdesk_multi_queue_routing"
+    },
+    {
+      "example_id": 1596,
+      "task": "support.hiver_quality_coaching"
+    },
+    {
+      "example_id": 1463,
+      "task": "support.zoho_desk_warranty_processing"
+    },
+    {
+      "example_id": 1529,
+      "task": "support.reamaze_multilanguage"
+    },
+    {
+      "example_id": 1537,
+      "task": "support.zoho_risk_scoring"
+    },
+    {
+      "example_id": 1483,
+      "task": "support.zendesk_cross_org_merge"
+    },
+    {
+      "example_id": 1527,
+      "task": "support.reamaze_knowledge_routing"
+    },
+    {
+      "example_id": 1509,
+      "task": "support.helpscout_response_audit"
+    },
+    {
+      "example_id": 1446,
+      "task": "support.reamaze_intercom_migration"
+    },
+    {
+      "example_id": 1575,
+      "task": "support.helpscout_cross_team_handoff"
+    },
+    {
+      "example_id": 1563,
+      "task": "support.zendesk_customer_sentiment"
+    },
+    {
+      "example_id": 1479,
+      "task": "support.helpcrunch_engagement_scoring"
+    },
+    {
+      "example_id": 1594,
+      "task": "support.hiver_response_sla"
+    },
+    {
+      "example_id": 1557,
+      "task": "support.hiver_workload_forecast"
+    },
+    {
+      "example_id": 1597,
+      "task": "support.zendesk_freshdesk_reconciliation"
+    },
+    {
+      "example_id": 1401,
+      "task": "support.zendesk_sf_case_sync"
+    }
+  ],
+  "seed": "graph-grounded-v1",
+  "train": [
+    {
+      "example_id": 4023,
+      "task": "finance.revenue_recognition"
+    },
+    {
+      "example_id": 4019,
+      "task": "finance.dept_expense_rollup"
+    },
+    {
+      "example_id": 4053,
+      "task": "finance.wire_transfer_approval"
+    },
+    {
+      "example_id": 4029,
+      "task": "finance.payroll_variance_check"
+    },
+    {
+      "example_id": 4009,
+      "task": "finance.vendor_payment_approval"
+    },
+    {
+      "example_id": 4025,
+      "task": "finance.ap_aging_report"
+    },
+    {
+      "example_id": 4036,
+      "task": "finance.xero_bank_reconcile"
+    },
+    {
+      "example_id": 4016,
+      "task": "finance.budget_variance_analysis"
+    },
+    {
+      "example_id": 4079,
+      "task": "finance.escrow_tracking"
+    },
+    {
+      "example_id": 4020,
+      "task": "finance.tax_prep_summary"
+    },
+    {
+      "example_id": 4014,
+      "task": "finance.wave_freelance_invoice"
+    },
+    {
+      "example_id": 4038,
+      "task": "finance.wave_product_catalog"
+    },
+    {
+      "example_id": 4098,
+      "task": "finance.deferred_revenue_tracking"
+    },
+    {
+      "example_id": 4003,
+      "task": "finance.overdue_invoice_followup"
+    },
+    {
+      "example_id": 4045,
+      "task": "finance.payment_terms_tracking"
+    },
+    {
+      "example_id": 4088,
+      "task": "finance.intercompany_balance_recon"
+    },
+    {
+      "example_id": 4012,
+      "task": "finance.qb_invoice_from_orders"
+    },
+    {
+      "example_id": 4061,
+      "task": "finance.qb_bill_payment_batch"
+    },
+    {
+      "example_id": 4073,
+      "task": "finance.wave_client_statement"
+    },
+    {
+      "example_id": 4035,
+      "task": "finance.cash_flow_forecast"
+    },
+    {
+      "example_id": 4076,
+      "task": "finance.qb_void_stale_invoices"
+    },
+    {
+      "example_id": 4054,
+      "task": "finance.depreciation_schedule"
+    },
+    {
+      "example_id": 4090,
+      "task": "finance.forex_gain_loss"
+    },
+    {
+      "example_id": 4067,
+      "task": "finance.profit_margin_analysis"
+    },
+    {
+      "example_id": 4015,
+      "task": "finance.payment_reconciliation"
+    },
+    {
+      "example_id": 4072,
+      "task": "finance.xero_po_matching"
+    },
+    {
+      "example_id": 4043,
+      "task": "finance.wave_tax_compliance"
+    },
+    {
+      "example_id": 4087,
+      "task": "finance.quarterly_tax_estimate"
+    },
+    {
+      "example_id": 4049,
+      "task": "finance.monday_project_billing"
+    },
+    {
+      "example_id": 4056,
+      "task": "finance.invoice_aging_followup"
+    },
+    {
+      "example_id": 4030,
+      "task": "finance.late_fee_calculation"
+    },
+    {
+      "example_id": 4089,
+      "task": "finance.vendor_insurance_verification"
+    },
+    {
+      "example_id": 4094,
+      "task": "finance.financial_ratio_analysis"
+    },
+    {
+      "example_id": 4002,
+      "task": "finance.expense_anomaly_detection"
+    },
+    {
+      "example_id": 4050,
+      "task": "finance.subscription_billing"
+    },
+    {
+      "example_id": 4044,
+      "task": "finance.po_three_way_match"
+    },
+    {
+      "example_id": 4004,
+      "task": "finance.weekly_expense_summary"
+    },
+    {
+      "example_id": 4085,
+      "task": "finance.xero_quote_to_invoice"
+    },
+    {
+      "example_id": 4033,
+      "task": "finance.qb_estimate_conversion"
+    },
+    {
+      "example_id": 4100,
+      "task": "finance.fiscal_year_rollover"
+    },
+    {
+      "example_id": 4010,
+      "task": "finance.monthend_journal_entries"
+    },
+    {
+      "example_id": 4091,
+      "task": "finance.capex_approval"
+    },
+    {
+      "example_id": 4097,
+      "task": "finance.payment_fraud_detection"
+    },
+    {
+      "example_id": 4080,
+      "task": "finance.year_end_audit_prep"
+    },
+    {
+      "example_id": 4081,
+      "task": "finance.credit_limit_review"
+    },
+    {
+      "example_id": 4093,
+      "task": "finance.qb_undeposited_funds"
+    },
+    {
+      "example_id": 4021,
+      "task": "finance.invoice_dispute"
+    },
+    {
+      "example_id": 4092,
+      "task": "finance.expense_split_allocation"
+    },
+    {
+      "example_id": 4083,
+      "task": "finance.qb_recurring_journal"
+    },
+    {
+      "example_id": 4074,
+      "task": "finance.closing_journal_automation"
+    },
+    {
+      "example_id": 5010,
+      "task": "hr.interview_scheduling"
+    },
+    {
+      "example_id": 5083,
+      "task": "hr.workforce_planning_forecast"
+    },
+    {
+      "example_id": 5121,
+      "task": "hr.contractor_renewal"
+    },
+    {
+      "example_id": 5018,
+      "task": "hr.candidate_rejection_followup"
+    },
+    {
+      "example_id": 5093,
+      "task": "hr.trello_recruiting_event_coordination"
+    },
+    {
+      "example_id": 5123,
+      "task": "hr.job_posting_refresh"
+    },
+    {
+      "example_id": 5135,
+      "task": "hr.quarterly_termination_queue"
+    },
+    {
+      "example_id": 5119,
+      "task": "hr.expense_report_audit"
+    },
+    {
+      "example_id": 5133,
+      "task": "hr.intern_cohort_onboarding"
+    },
+    {
+      "example_id": 5063,
+      "task": "hr.trello_internal_transfers"
+    },
+    {
+      "example_id": 5047,
+      "task": "hr.twilio_interview_reminders"
+    },
+    {
+      "example_id": 5069,
+      "task": "hr.recruitment_dedup_alert"
+    },
+    {
+      "example_id": 5075,
+      "task": "hr.return_from_leave"
+    },
+    {
+      "example_id": 5125,
+      "task": "hr.data_migration_validation"
+    },
+    {
+      "example_id": 5034,
+      "task": "hr.candidate_submittal_docs"
+    },
+    {
+      "example_id": 5109,
+      "task": "hr.referral_bonus_processing"
+    },
+    {
+      "example_id": 5091,
+      "task": "hr.airtable_learning_path_assignment"
+    },
+    {
+      "example_id": 5124,
+      "task": "hr.mandatory_meeting_scheduling"
+    },
+    {
+      "example_id": 5086,
+      "task": "hr.candidate_offer_negotiation_tracking"
+    },
+    {
+      "example_id": 5094,
+      "task": "hr.zoom_all_hands_setup"
+    },
+    {
+      "example_id": 5067,
+      "task": "hr.notion_meeting_notes"
+    },
+    {
+      "example_id": 5066,
+      "task": "hr.intern_program_coordination"
+    },
+    {
+      "example_id": 5011,
+      "task": "hr.salary_band_audit"
+    },
+    {
+      "example_id": 5081,
+      "task": "hr.payroll_bonus_processing"
+    },
+    {
+      "example_id": 5012,
+      "task": "hr.pto_balance_alert"
+    },
+    {
+      "example_id": 5037,
+      "task": "hr.expense_policy_violation"
+    },
+    {
+      "example_id": 5132,
+      "task": "hr.comp_adjustment_batch"
+    },
+    {
+      "example_id": 5004,
+      "task": "hr.offboarding_automation"
+    },
+    {
+      "example_id": 5130,
+      "task": "hr.headcount_planning"
+    },
+    {
+      "example_id": 5036,
+      "task": "hr.performance_review_cycle"
+    },
+    {
+      "example_id": 5087,
+      "task": "hr.employee_transfer_approval_workflow"
+    },
+    {
+      "example_id": 5072,
+      "task": "hr.standup_absence_tracking"
+    },
+    {
+      "example_id": 5053,
+      "task": "hr.bamboohr_promotion_update"
+    },
+    {
+      "example_id": 5122,
+      "task": "hr.survey_distribution"
+    },
+    {
+      "example_id": 5107,
+      "task": "hr.equipment_provisioning"
+    },
+    {
+      "example_id": 5043,
+      "task": "hr.docusign_offer_letters"
+    },
+    {
+      "example_id": 5028,
+      "task": "hr.offer_letter_generation"
+    },
+    {
+      "example_id": 5038,
+      "task": "hr.candidate_pipeline_report"
+    },
+    {
+      "example_id": 5106,
+      "task": "hr.compliance_training_enforcement"
+    },
+    {
+      "example_id": 5029,
+      "task": "hr.slack_channel_onboarding"
+    },
+    {
+      "example_id": 5085,
+      "task": "hr.benefits_open_enrollment_processing"
+    },
+    {
+      "example_id": 5104,
+      "task": "hr.payroll_discrepancy"
+    },
+    {
+      "example_id": 5058,
+      "task": "hr.disciplinary_action_tracking"
+    },
+    {
+      "example_id": 5062,
+      "task": "hr.monday_pip_tracking"
+    },
+    {
+      "example_id": 5070,
+      "task": "hr.offboarding_multi_system"
+    },
+    {
+      "example_id": 5088,
+      "task": "hr.compliance_training_enrollment"
+    },
+    {
+      "example_id": 5134,
+      "task": "hr.benefits_enrollment_review"
+    },
+    {
+      "example_id": 5061,
+      "task": "hr.docusign_nda_collection"
+    },
+    {
+      "example_id": 5118,
+      "task": "hr.visa_expiration_monitoring"
+    },
+    {
+      "example_id": 5054,
+      "task": "hr.asana_compliance_tasks"
+    },
+    {
+      "example_id": 1008,
+      "task": "marketing.contact_data_cleanup"
+    },
+    {
+      "example_id": 1157,
+      "task": "marketing.email_campaign_analytics"
+    },
+    {
+      "example_id": 1046,
+      "task": "marketing.trending_topic"
+    },
+    {
+      "example_id": 1176,
+      "task": "marketing.news_digest_dedup"
+    },
+    {
+      "example_id": 1085,
+      "task": "marketing.link_building"
+    },
+    {
+      "example_id": 1066,
+      "task": "marketing.community_engagement"
+    },
+    {
+      "example_id": 1069,
+      "task": "marketing.social_benchmark"
+    },
+    {
+      "example_id": 1099,
+      "task": "marketing.analyst_briefing"
+    },
+    {
+      "example_id": 1068,
+      "task": "marketing.ugc_moderation"
+    },
+    {
+      "example_id": 1135,
+      "task": "marketing.partner_content_approval"
+    },
+    {
+      "example_id": 1167,
+      "task": "marketing.event_sponsorship_screen"
+    },
+    {
+      "example_id": 1610,
+      "task": "marketing.product_launch_channel_plan"
+    },
+    {
+      "example_id": 1042,
+      "task": "marketing.newsletter_dedup"
+    },
+    {
+      "example_id": 1045,
+      "task": "marketing.content_gap_analysis"
+    },
+    {
+      "example_id": 1185,
+      "task": "marketing.social_comment_response_queue"
+    },
+    {
+      "example_id": 1132,
+      "task": "marketing.industry_event_tracking"
+    },
+    {
+      "example_id": 1166,
+      "task": "marketing.customer_story_intake"
+    },
+    {
+      "example_id": 1052,
+      "task": "marketing.industry_news"
+    },
+    {
+      "example_id": 1207,
+      "task": "marketing.linkedin_company_update"
+    },
+    {
+      "example_id": 1074,
+      "task": "marketing.campaign_calendar"
+    },
+    {
+      "example_id": 1182,
+      "task": "marketing.utm_audit_and_fix"
+    },
+    {
+      "example_id": 1049,
+      "task": "marketing.keyword_cannibalization"
+    },
+    {
+      "example_id": 1030,
+      "task": "marketing.seasonal_campaign"
+    },
+    {
+      "example_id": 1158,
+      "task": "marketing.landing_page_conversion"
+    },
+    {
+      "example_id": 1145,
+      "task": "marketing.social_mention_response"
+    },
+    {
+      "example_id": 1080,
+      "task": "marketing.vendor_management"
+    },
+    {
+      "example_id": 1061,
+      "task": "marketing.social_scheduling"
+    },
+    {
+      "example_id": 1115,
+      "task": "marketing.competitive_response_plan"
+    },
+    {
+      "example_id": 1130,
+      "task": "marketing.content_expiration_alert"
+    },
+    {
+      "example_id": 1101,
+      "task": "marketing.social_audit"
+    },
+    {
+      "example_id": 1162,
+      "task": "marketing.blog_refresh_queue"
+    },
+    {
+      "example_id": 1095,
+      "task": "marketing.voice_of_customer"
+    },
+    {
+      "example_id": 1075,
+      "task": "marketing.landing_page_optimization"
+    },
+    {
+      "example_id": 1139,
+      "task": "marketing.customer_feedback_aggregation"
+    },
+    {
+      "example_id": 1096,
+      "task": "marketing.win_loss_analysis"
+    },
+    {
+      "example_id": 1011,
+      "task": "marketing.ad_performance_review"
+    },
+    {
+      "example_id": 1084,
+      "task": "marketing.editorial_calendar"
+    },
+    {
+      "example_id": 1041,
+      "task": "marketing.content_syndication"
+    },
+    {
+      "example_id": 1142,
+      "task": "marketing.influencer_contract_tracking"
+    },
+    {
+      "example_id": 1114,
+      "task": "marketing.customer_milestone"
+    },
+    {
+      "example_id": 1136,
+      "task": "marketing.analyst_mention_tracking"
+    },
+    {
+      "example_id": 1087,
+      "task": "marketing.topic_cluster"
+    },
+    {
+      "example_id": 1024,
+      "task": "marketing.referral_processing"
+    },
+    {
+      "example_id": 1210,
+      "task": "marketing.google_ads_high_intent_list_from_hubspot"
+    },
+    {
+      "example_id": 1215,
+      "task": "marketing.event_followup_personalization"
+    },
+    {
+      "example_id": 1609,
+      "task": "marketing.engagement_optimization"
+    },
+    {
+      "example_id": 1016,
+      "task": "marketing.campaign_launch_checklist"
+    },
+    {
+      "example_id": 1104,
+      "task": "marketing.hashtag_performance"
+    },
+    {
+      "example_id": 1100,
+      "task": "marketing.tam_analysis"
+    },
+    {
+      "example_id": 1012,
+      "task": "marketing.ad_platform_audit"
+    },
+    {
+      "example_id": 1232,
+      "task": "operations.airtable_gmail_visitor_followup"
+    },
+    {
+      "example_id": 1219,
+      "task": "operations.monday_calendar_emergency_drill"
+    },
+    {
+      "example_id": 1206,
+      "task": "operations.calendar_airtable_maintenance"
+    },
+    {
+      "example_id": 1353,
+      "task": "operations.contract_renewal_pipeline"
+    },
+    {
+      "example_id": 1203,
+      "task": "operations.monday_email_update"
+    },
+    {
+      "example_id": 1391,
+      "task": "operations.loading_dock_scheduling"
+    },
+    {
+      "example_id": 1275,
+      "task": "operations.twilio_production_incident"
+    },
+    {
+      "example_id": 1214,
+      "task": "operations.notion_gmail_checklist_update"
+    },
+    {
+      "example_id": 1308,
+      "task": "operations.mailchimp_ecommerce_sync"
+    },
+    {
+      "example_id": 1395,
+      "task": "operations.office_supply_budget_monitoring"
+    },
+    {
+      "example_id": 1273,
+      "task": "operations.zoom_deal_review"
+    },
+    {
+      "example_id": 1323,
+      "task": "operations.access_request_validation"
+    },
+    {
+      "example_id": 1204,
+      "task": "operations.jira_confluence_incident"
+    },
+    {
+      "example_id": 1354,
+      "task": "operations.utility_cost_allocation"
+    },
+    {
+      "example_id": 1338,
+      "task": "operations.role_based_access_audit"
+    },
+    {
+      "example_id": 1205,
+      "task": "operations.drive_notion_archive"
+    },
+    {
+      "example_id": 1334,
+      "task": "operations.server_capacity_threshold_alerts"
+    },
+    {
+      "example_id": 1217,
+      "task": "operations.asana_basecamp_move_planning"
+    },
+    {
+      "example_id": 1255,
+      "task": "operations.zoom_dr_drill"
+    },
+    {
+      "example_id": 1237,
+      "task": "operations.trello_basecamp_slack_compliance_followup"
+    },
+    {
+      "example_id": 1394,
+      "task": "operations.compressed_gas_cylinder_tracking"
+    },
+    {
+      "example_id": 1348,
+      "task": "operations.equipment_calibration_scheduling"
+    },
+    {
+      "example_id": 1368,
+      "task": "operations.space_utilization_analysis"
+    },
+    {
+      "example_id": 1209,
+      "task": "operations.trello_vendor_hold_email"
+    },
+    {
+      "example_id": 1283,
+      "task": "operations.chatgpt_feedback_analysis"
+    },
+    {
+      "example_id": 1378,
+      "task": "operations.temporary_worker_placement"
+    },
+    {
+      "example_id": 1201,
+      "task": "operations.asana_fire_drill"
+    },
+    {
+      "example_id": 1332,
+      "task": "operations.safety_certification_gap_analysis"
+    },
+    {
+      "example_id": 1307,
+      "task": "operations.hubspot_payment_failure"
+    },
+    {
+      "example_id": 1296,
+      "task": "operations.canva_asset_management"
+    },
+    {
+      "example_id": 1337,
+      "task": "operations.sla_breach_early_warning"
+    },
+    {
+      "example_id": 1276,
+      "task": "operations.docusign_prospect_nda"
+    },
+    {
+      "example_id": 1207,
+      "task": "operations.pipefy_vendor_onboarding"
+    },
+    {
+      "example_id": 1284,
+      "task": "operations.hubspot_lead_qualification"
+    },
+    {
+      "example_id": 1325,
+      "task": "operations.inventory_enrichment"
+    },
+    {
+      "example_id": 1221,
+      "task": "operations.drive_notion_lease_archive"
+    },
+    {
+      "example_id": 1213,
+      "task": "operations.drive_slack_dock_schedule"
+    },
+    {
+      "example_id": 1326,
+      "task": "operations.overdue_inspection_summary"
+    },
+    {
+      "example_id": 1339,
+      "task": "operations.contractor_badge_expiration"
+    },
+    {
+      "example_id": 1202,
+      "task": "operations.trello_basecamp_compliance"
+    },
+    {
+      "example_id": 1331,
+      "task": "operations.contractor_onboarding_workflow"
+    },
+    {
+      "example_id": 1253,
+      "task": "operations.docusign_lease_renewal"
+    },
+    {
+      "example_id": 1224,
+      "task": "operations.sheets_monday_maintenance_queue"
+    },
+    {
+      "example_id": 1223,
+      "task": "operations.sheets_asana_approved_request"
+    },
+    {
+      "example_id": 1328,
+      "task": "operations.vendor_compliance_audit"
+    },
+    {
+      "example_id": 1335,
+      "task": "operations.fleet_vehicle_maintenance"
+    },
+    {
+      "example_id": 1324,
+      "task": "operations.invoice_shipping_trigger"
+    },
+    {
+      "example_id": 1398,
+      "task": "operations.generator_load_testing_schedule"
+    },
+    {
+      "example_id": 1271,
+      "task": "operations.twilio_facilities_emergency"
+    },
+    {
+      "example_id": 1360,
+      "task": "operations.cross_department_budget_reconciliation"
+    },
+    {
+      "example_id": 1001,
+      "task": "sales.linkedin_sales_prospecting"
+    },
+    {
+      "example_id": 1172,
+      "task": "sales.zoom_regional_webinar_coordinator"
+    },
+    {
+      "example_id": 821,
+      "task": "sales.docusign_void_resend"
+    },
+    {
+      "example_id": 1104,
+      "task": "sales.job_posting_contact"
+    },
+    {
+      "example_id": 701,
+      "task": "sales.linkedin_prospect_research"
+    },
+    {
+      "example_id": 515,
+      "task": "sales.soft_matching"
+    },
+    {
+      "example_id": 516,
+      "task": "sales.weighted_priority"
+    },
+    {
+      "example_id": 604,
+      "task": "sales.email_zoom_fuzzy"
+    },
+    {
+      "example_id": 607,
+      "task": "sales.slack_deal_notification"
+    },
+    {
+      "example_id": 1134,
+      "task": "sales.chatgpt_lead_summary_generator"
+    },
+    {
+      "example_id": 1107,
+      "task": "sales.cold_email_personalization"
+    },
+    {
+      "example_id": 840,
+      "task": "sales.linkedin_signal_monitoring"
+    },
+    {
+      "example_id": 837,
+      "task": "sales.docusign_sequential_signing"
+    },
+    {
+      "example_id": 1,
+      "task": "sales.update_contact_phone"
+    },
+    {
+      "example_id": 1202,
+      "task": "sales.cross_modal_renewal_processing"
+    },
+    {
+      "example_id": 831,
+      "task": "sales.calendly_sla_monitoring"
+    },
+    {
+      "example_id": 705,
+      "task": "sales.docusign_contract_send"
+    },
+    {
+      "example_id": 1200,
+      "task": "sales.zoom_meeting_roi_analysis"
+    },
+    {
+      "example_id": 103,
+      "task": "sales.create_important_draft"
+    },
+    {
+      "example_id": 1126,
+      "task": "sales.invalid_email_cleanup"
+    },
+    {
+      "example_id": 1008,
+      "task": "sales.partnership_contract"
+    },
+    {
+      "example_id": 1158,
+      "task": "sales.docusign_completion_processor"
+    },
+    {
+      "example_id": 1201,
+      "task": "sales.historical_context_pipeline_report"
+    },
+    {
+      "example_id": 519,
+      "task": "sales.calendar_crm_meeting"
+    },
+    {
+      "example_id": 1156,
+      "task": "sales.docusign_conditional_template_selection"
+    },
+    {
+      "example_id": 1108,
+      "task": "sales.multi_step_drip_campaign"
+    },
+    {
+      "example_id": 1163,
+      "task": "sales.zoom_webinar_lead_scoring"
+    },
+    {
+      "example_id": 3,
+      "task": "sales.create_contact_for_account"
+    },
+    {
+      "example_id": 815,
+      "task": "sales.calendly_capacity_management"
+    },
+    {
+      "example_id": 1002,
+      "task": "sales.demo_scheduling"
+    },
+    {
+      "example_id": 1177,
+      "task": "sales.gcal_travel_time_buffer"
+    },
+    {
+      "example_id": 1112,
+      "task": "sales.event_followup_outreach"
+    },
+    {
+      "example_id": 1206,
+      "task": "sales.overdue_followup_flag"
+    },
+    {
+      "example_id": 811,
+      "task": "sales.calendly_meeting_prep"
+    },
+    {
+      "example_id": 517,
+      "task": "sales.dependency_chain"
+    },
+    {
+      "example_id": 828,
+      "task": "sales.linkedin_content_engagement"
+    },
+    {
+      "example_id": 813,
+      "task": "sales.docusign_compliance_template"
+    },
+    {
+      "example_id": 1007,
+      "task": "sales.call_transcription"
+    },
+    {
+      "example_id": 5,
+      "task": "sales.qualify_lead"
+    },
+    {
+      "example_id": 1006,
+      "task": "sales.milestone_celebration"
+    },
+    {
+      "example_id": 603,
+      "task": "sales.zoom_calendar_conflict"
+    },
+    {
+      "example_id": 2,
+      "task": "sales.advance_opportunity_stage"
+    },
+    {
+      "example_id": 1116,
+      "task": "sales.meeting_action_items"
+    },
+    {
+      "example_id": 1178,
+      "task": "sales.gcal_deal_milestone_tracker"
+    },
+    {
+      "example_id": 1170,
+      "task": "sales.zoom_recurring_meeting_optimizer"
+    },
+    {
+      "example_id": 528,
+      "task": "sales.five_level_conditional"
+    },
+    {
+      "example_id": 819,
+      "task": "sales.zoom_attendance_pipeline"
+    },
+    {
+      "example_id": 808,
+      "task": "sales.linkedin_job_change"
+    },
+    {
+      "example_id": 4,
+      "task": "sales.add_contact_to_campaign"
+    },
+    {
+      "example_id": 1114,
+      "task": "sales.competitive_displacement_outreach"
+    },
+    {
+      "example_id": 1448,
+      "task": "support.hiver_csat_analysis"
+    },
+    {
+      "example_id": 1405,
+      "task": "support.gorgias_order_lookup"
+    },
+    {
+      "example_id": 1584,
+      "task": "support.reamaze_multi_channel_dedup"
+    },
+    {
+      "example_id": 1410,
+      "task": "support.zendesk_maintenance_notify"
+    },
+    {
+      "example_id": 1588,
+      "task": "support.zoho_desk_root_cause"
+    },
+    {
+      "example_id": 1562,
+      "task": "support.zendesk_escalation_waterfall"
+    },
+    {
+      "example_id": 1409,
+      "task": "support.zoho_sf_enrichment"
+    },
+    {
+      "example_id": 1570,
+      "task": "support.intercom_multi_product_routing"
+    },
+    {
+      "example_id": 1452,
+      "task": "support.helpscout_knowledge_gap_analysis"
+    },
+    {
+      "example_id": 1579,
+      "task": "support.gorgias_inventory_routing"
+    },
+    {
+      "example_id": 1423,
+      "task": "support.intercom_freshdesk_escalation"
+    },
+    {
+      "example_id": 1566,
+      "task": "support.freshdesk_csat_followup"
+    },
+    {
+      "example_id": 1545,
+      "task": "support.helpcrunch_usage_alerts"
+    },
+    {
+      "example_id": 1480,
+      "task": "support.helpcrunch_zoho_desk_bridge"
+    },
+    {
+      "example_id": 1542,
+      "task": "support.zoho_account_health"
+    },
+    {
+      "example_id": 1414,
+      "task": "support.zendesk_hubspot_org_sync"
+    },
+    {
+      "example_id": 1600,
+      "task": "support.reamaze_intercom_sync"
+    },
+    {
+      "example_id": 1571,
+      "task": "support.intercom_reactivation_campaign"
+    },
+    {
+      "example_id": 1473,
+      "task": "support.zendesk_customer_360"
+    },
+    {
+      "example_id": 1447,
+      "task": "support.zoho_desk_ticket_categorization"
+    },
+    {
+      "example_id": 1476,
+      "task": "support.helpscout_reamaze_migration"
+    },
+    {
+      "example_id": 1404,
+      "task": "support.helpscout_jira_bugs"
+    },
+    {
+      "example_id": 1585,
+      "task": "support.zoho_desk_capacity_planning"
+    },
+    {
+      "example_id": 1492,
+      "task": "support.freshdesk_compliance_tagging"
+    },
+    {
+      "example_id": 1521,
+      "task": "support.gorgias_channel_consolidation"
+    },
+    {
+      "example_id": 1554,
+      "task": "support.hiver_mailbox_audit"
+    },
+    {
+      "example_id": 1494,
+      "task": "support.freshdesk_auto_merge"
+    },
+    {
+      "example_id": 1567,
+      "task": "support.freshdesk_warranty_adjudication"
+    },
+    {
+      "example_id": 1495,
+      "task": "support.freshdesk_escalation_matrix"
+    },
+    {
+      "example_id": 1488,
+      "task": "support.zendesk_weekend_handoff"
+    },
+    {
+      "example_id": 1518,
+      "task": "support.gorgias_defect_tracking"
+    },
+    {
+      "example_id": 1472,
+      "task": "support.hiver_slack_digest"
+    },
+    {
+      "example_id": 1573,
+      "task": "support.helpscout_customer_effort"
+    },
+    {
+      "example_id": 1533,
+      "task": "support.reamaze_campaign_tracking"
+    },
+    {
+      "example_id": 1598,
+      "task": "support.intercom_zoho_customer_360"
+    },
+    {
+      "example_id": 1413,
+      "task": "support.helpscout_weekly_report"
+    },
+    {
+      "example_id": 1481,
+      "task": "support.zendesk_gdpr_purge"
+    },
+    {
+      "example_id": 1490,
+      "task": "support.freshdesk_contract_renewal"
+    },
+    {
+      "example_id": 1531,
+      "task": "support.reamaze_feedback_sentiment"
+    },
+    {
+      "example_id": 1431,
+      "task": "support.helpscout_daily_digest"
+    },
+    {
+      "example_id": 1466,
+      "task": "support.freshdesk_zoho_migration"
+    },
+    {
+      "example_id": 1502,
+      "task": "support.intercom_sentiment_escalation"
+    },
+    {
+      "example_id": 1478,
+      "task": "support.zendesk_automated_responses"
+    },
+    {
+      "example_id": 1437,
+      "task": "support.freshdesk_reamaze_migration"
+    },
+    {
+      "example_id": 1536,
+      "task": "support.zoho_vendor_tickets"
+    },
+    {
+      "example_id": 1530,
+      "task": "support.reamaze_cross_platform_dedup"
+    },
+    {
+      "example_id": 1438,
+      "task": "support.zendesk_hubspot_churn_risk"
+    },
+    {
+      "example_id": 1511,
+      "task": "support.helpscout_customer_merge"
+    },
+    {
+      "example_id": 1514,
+      "task": "support.helpscout_health_sync"
+    },
+    {
+      "example_id": 1458,
+      "task": "support.freshdesk_sla_monitoring"
+    }
+  ],
+  "train_per_domain": 50,
+  "version": 1
+}

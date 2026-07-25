@@ -6,9 +6,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import random
+import re
 import time
 from typing import Any, cast
+import uuid
 
 import anthropic
 import openai
@@ -58,6 +61,43 @@ _NON_RETRYABLE_CHAT = (
     openai.UnprocessableEntityError,
     OverlongPromptError,
 )
+
+
+def parse_xml_tool_calls(text: str | None) -> list[ToolCall]:
+    """Recover Qwen-style XML tool calls emitted as reasoning text."""
+    if not text or "<tool_call>" not in text:
+        return []
+    calls: list[ToolCall] = []
+    for function_match in re.finditer(
+        r"<tool_call>\s*<function=([^>]+)>(.*?)</function>\s*</tool_call>",
+        text,
+        flags=re.DOTALL,
+    ):
+        name = function_match.group(1).strip()
+        body = function_match.group(2)
+        arguments: dict[str, Any] = {}
+        for parameter_match in re.finditer(
+            r"<parameter=([^>]+)>\s*(.*?)\s*</parameter>",
+            body,
+            flags=re.DOTALL,
+        ):
+            parameter = parameter_match.group(1).strip()
+            raw_value = parameter_match.group(2).strip()
+            try:
+                value: Any = json.loads(raw_value)
+            except json.JSONDecodeError:
+                value = raw_value
+            if parameter == "arguments" and not isinstance(value, str):
+                value = json.dumps(value, separators=(",", ":"))
+            arguments[parameter] = value
+        calls.append(
+            ToolCall(
+                id=f"recovered_{uuid.uuid4().hex}",
+                name=name,
+                arguments=json.dumps(arguments, separators=(",", ":")),
+            )
+        )
+    return calls
 
 
 def _retry_delay(attempt: int, retry_after: float | None = None) -> float:
@@ -411,3 +451,30 @@ class RetryingOpenAIChatCompletionsClient(OpenAIChatCompletionsClient):
                     raise
                 await asyncio.sleep(_retry_delay(attempt, _parse_retry_after(e)))
         raise RuntimeError("unreachable")
+
+    async def from_native_response(self, response: Any) -> Response:
+        """Normalize native tool calls and recover Qwen XML fallback calls."""
+        converted = await super().from_native_response(response)
+        if converted.message.tool_calls:
+            return converted
+
+        choices = getattr(response, "choices", [])
+        native_message = getattr(choices[0], "message", None) if choices else None
+        if native_message is None:
+            return converted
+        reasoning = getattr(converted.message, "reasoning_content", None)
+        if reasoning is None:
+            reasoning = (getattr(converted.message, "model_extra", None) or {}).get(
+                "reasoning_content"
+            )
+        if reasoning is None:
+            reasoning = getattr(native_message, "reasoning_content", None)
+        if reasoning is None:
+            reasoning = (getattr(native_message, "model_extra", None) or {}).get(
+                "reasoning_content"
+            )
+        calls = parse_xml_tool_calls(reasoning or getattr(native_message, "content", None))
+        if calls:
+            converted.message.tool_calls = calls
+            converted.message.finish_reason = "tool_calls"
+        return converted
