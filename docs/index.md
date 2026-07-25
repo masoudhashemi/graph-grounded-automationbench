@@ -101,7 +101,7 @@ The graph does not replace the LLM. The LLM still performs semantic interpretati
 
 The SaaS capability space can be represented as a typed, directed graph:
 
-`G = (V, E, τV, τE)`
+<div class="equation"><i>G</i> = (<i>V</i>, <i>E</i>, τ<sub>V</sub>, τ<sub>E</sub>)</div>
 
 where:
 
@@ -112,11 +112,11 @@ where:
 
 The user request becomes a symbolic task `S` containing a goal, entities, relations, constraints, desired effects, unknowns, and success conditions. A grounding function retrieves a task-specific subgraph:
 
-`Gₛ = Retrieve(S, G)`
+<div class="equation"><i>G</i><sub>S</sub> = Retrieve(<i>S</i>, <i>G</i>)</div>
 
 The policy then operates over `Gₛ` instead of the complete capability registry:
 
-`aₜ ~ π(a | S, Gₛ, o₁...oₜ)`
+<div class="equation"><i>a</i><sub>t</sub> ~ π(<i>a</i> | <i>S</i>, <i>G</i><sub>S</sub>, <i>o</i><sub>1</sub> ... <i>o</i><sub>t</sub>)</div>
 
 This does not make planning free or fully deterministic. It reduces the candidate action space and makes invalid actions easier to reject structurally.
 
