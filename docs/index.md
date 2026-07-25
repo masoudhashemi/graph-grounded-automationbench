@@ -107,8 +107,8 @@ where:
 
 - `V` contains services, tools, entities, operations, and parameter concepts;
 - `E` contains service membership, entity relations, accepted inputs, produced outputs, valid transitions, and observed tool co-occurrence;
-- `τV` assigns a type to each node;
-- `τE` assigns a type to each edge.
+- τ<sub>V</sub> assigns a type to each node;
+- τ<sub>E</sub> assigns a type to each edge.
 
 The user request becomes a symbolic task `S` containing a goal, entities, relations, constraints, desired effects, unknowns, and success conditions. A grounding function retrieves a task-specific subgraph:
 
