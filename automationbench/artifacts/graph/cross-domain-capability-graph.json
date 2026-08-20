@@ -15951,6 +15951,29 @@
       "weight": 1.0
     },
     {
+      "attributes": {
+        "parameter": "signer_role_name",
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Optional template role name for the primary signer.",
+          "title": "Signer Role Name"
+        }
+      },
+      "confidence": 1.0,
+      "kind": "ACCEPTS",
+      "provenance": "signature",
+      "source": "tool:docusign_create_envelope_from_template",
+      "target": "parameter:signer_role_name",
+      "weight": 1.0
+    },
+    {
       "attributes": {},
       "confidence": 1.0,
       "kind": "BELONGS_TO",
@@ -96556,7 +96579,7 @@
     }
   ],
   "metadata": {
-    "created_at": "2026-07-25T21:34:31.864146+00:00",
+    "created_at": "2026-08-20T03:08:58.730844+00:00",
     "tool_count": 549,
     "training_domains": [
       "sales",
@@ -109228,7 +109251,7 @@
     },
     {
       "attributes": {
-        "description": "Create an envelope from a template and optionally send it.\n\nArgs:\n    template_id: ID of the template to use.\n    signer_name: Name of the primary signer.\n    signer_email: Email of the primary signer.\n    email_subject: Email subject line (optional).\n    status: Envelope status - 'sent' or 'created' (draft).\n    signers_json: Optional JSON string containing a list of additional signers.\n        Each signer object can have: name, email, recipient_id, routing_order, role_name.\n        Example: '[{\"name\": \"Jane Doe\", \"email\": \"jane@example.com\", \"routing_order\": \"2\"}]'\n    field_values_json: Optional JSON string containing template field values as key-value pairs.\n        Example: '{\"contract_amount\": \"50000\", \"term_months\": \"12\"}'\n    email_body: Alias for email_blurb.\n\nReturns:\n    JSON string with created envelope details.",
+        "description": "Create an envelope from a template and optionally send it.\n\nArgs:\n    template_id: ID of the template to use.\n    signer_name: Name of the primary signer.\n    signer_email: Email of the primary signer.\n    email_subject: Email subject line (optional).\n    status: Envelope status - 'sent' or 'created' (draft).\n    signers_json: Optional JSON string containing a list of additional signers.\n        Each signer object can have: name, email, recipient_id, routing_order, role_name.\n        Example: '[{\"name\": \"Jane Doe\", \"email\": \"jane@example.com\", \"routing_order\": \"2\"}]'\n    field_values_json: Optional JSON string containing template field values as key-value pairs.\n        Example: '{\"contract_amount\": \"50000\", \"term_months\": \"12\"}'\n    email_body: Alias for email_blurb.\n    signer_role_name: Optional template role name for the primary signer.\n\nReturns:\n    JSON string with created envelope details.",
         "entity": "envelope_from_template",
         "operation": "create",
         "parameters": {
@@ -109305,6 +109328,18 @@
               "description": "Name of the primary signer.",
               "title": "Signer Name"
             },
+            "signer_role_name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional template role name for the primary signer.",
+              "title": "Signer Role Name"
+            },
             "signers_json": {
               "anyOf": [
                 {
@@ -109338,7 +109373,8 @@
             "signers_json",
             "field_values_json",
             "email_body",
-            "email_blurb"
+            "email_blurb",
+            "signer_role_name"
           ],
           "title": "docusign_create_envelope_from_template_args",
           "type": "object"
@@ -109374,6 +109410,16 @@
       "id": "parameter:field_values_json",
       "kind": "parameter",
       "name": "field_values_json"
+    },
+    {
+      "attributes": {
+        "examples": [
+          "signer_role_name"
+        ]
+      },
+      "id": "parameter:signer_role_name",
+      "kind": "parameter",
+      "name": "signer_role_name"
     },
     {
       "attributes": {

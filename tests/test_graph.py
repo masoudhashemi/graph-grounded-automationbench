@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import cast
 
 import pytest
 import verifiers as vf
@@ -17,6 +18,7 @@ from automationbench.graph.meta import (
 from automationbench.graph.retrieval import GraphRetriever
 from automationbench.graph.split import (
     build_split_manifest,
+    dataset_task_name,
     select_balanced_split,
     select_split,
 )
@@ -61,7 +63,7 @@ def test_balanced_split_selects_same_count_per_domain(public_dataset):
     selected = select_balanced_split(public_dataset, manifest, "heldout", 4)
     assert len(selected) == 24
     for domain in PUBLIC_DOMAINS:
-        assert sum(row["task"].startswith(domain + ".") for row in selected) == 4
+        assert sum(dataset_task_name(row).startswith(domain + ".") for row in selected) == 4
 
 
 def test_persisted_graph_loads_and_retrieves_related_tools():
@@ -156,12 +158,15 @@ async def test_graph_toolset_never_exposes_oracle_task_tools(public_dataset):
         toolset="graph_zapier",
     )
     state = await env.setup_state(
-        vf.State(
-            info={
-                "initial_state": {},
-                "zapier_tools": ["salesforce_query", "gmail_send_email"],
-                "assertions": [],
-            }
+        cast(
+            vf.State,
+            {
+                "info": {
+                    "initial_state": {},
+                    "zapier_tools": ["salesforce_query", "gmail_send_email"],
+                    "assertions": [],
+                }
+            },
         )
     )
     assert {tool.name for tool in state["tool_defs"]} == {
