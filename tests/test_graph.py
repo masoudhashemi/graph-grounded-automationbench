@@ -55,7 +55,31 @@ def test_builder_receives_only_selected_training_rows(public_dataset):
     graph = build_capability_graph(training)
     assert graph.metadata["training_task_count"] == 300
     assert graph.metadata["tool_count"] == 549
+    assert graph.metadata["tool_registry_sha256"]
+    assert graph.metadata["extractor_version"] == graph.version
     assert all("assertion" not in node.attributes for node in graph.nodes.values())
+    identifier_examples = graph.nodes["parameter:identifier"].attributes["examples"]
+    assert len(identifier_examples) > 1
+    assert identifier_examples == sorted(identifier_examples)
+    edge_kinds = {edge.kind for edge in graph.edges}
+    assert {
+        "PRODUCES",
+        "ACCEPTS_VALUE",
+        "MUTATES",
+        "DATAFLOW_TO",
+        "PRECEDES",
+        "IMPLEMENTS_STAGE",
+        "HAS_STAGE",
+        "REALIZED_BY",
+    } <= edge_kinds
+    explicit_dataflow = [edge for edge in graph.edges if edge.kind == "DATAFLOW_TO"]
+    assert explicit_dataflow
+    assert len(explicit_dataflow) < 1000
+    assert all(edge.attributes["same_entity"] for edge in explicit_dataflow)
+    patterns = [node for node in graph.nodes.values() if node.kind == "pattern"]
+    assert len(patterns) >= 5
+    assert sum(node.attributes["support"] for node in patterns) == 300
+    assert all("task" not in node.attributes for node in patterns)
 
 
 def test_balanced_split_selects_same_count_per_domain(public_dataset):
@@ -84,6 +108,22 @@ def test_persisted_graph_loads_and_retrieves_related_tools():
     assert result["relations"]
 
 
+def test_entity_expansion_is_scoped_to_service():
+    graph = CapabilityGraph.from_dict(json.loads(DEFAULT_GRAPH_PATH.read_text()))
+    retriever = GraphRetriever(graph)
+    salesforce_contacts = retriever.related_by_attribute[("entity", "salesforce:contact")]
+    assert salesforce_contacts
+    assert all(name.startswith("salesforce_") for name in salesforce_contacts)
+    assert ("entity", "contact") not in retriever.related_by_attribute
+
+
+def test_persisted_graph_rejects_tampered_content():
+    raw = json.loads(DEFAULT_GRAPH_PATH.read_text())
+    raw["nodes"][0]["name"] = "tampered"
+    with pytest.raises(ValueError, match="content hash"):
+        CapabilityGraph.from_dict(raw)
+
+
 def test_multi_service_goal_keeps_email_and_crm_capabilities():
     graph = CapabilityGraph.from_dict(json.loads(DEFAULT_GRAPH_PATH.read_text()))
     retriever = GraphRetriever(graph)
@@ -100,6 +140,15 @@ def test_multi_service_goal_keeps_email_and_crm_capabilities():
     )
     names = {tool["name"] for tool in result["tools"]}
     assert {"gmail_find_email", "salesforce_find_records", "salesforce_contact_update"} <= names
+    assert result["coverage"]["missing_stages"] == []
+    assert any("update" in pattern["effect_families"] for pattern in result["workflow_patterns"])
+    assert any(relation["kind"] == "DATAFLOW_TO" for relation in result["relations"])
+    assert any(
+        relation["source"] == "salesforce_find_records"
+        and relation["target"] == "salesforce_contact_update"
+        and relation["provenance"] == "value_compatibility"
+        for relation in result["relations"]
+    )
 
 
 def test_graph_execution_rejects_tools_outside_plan():
@@ -148,6 +197,48 @@ def test_graph_execution_accepts_selected_valid_tool():
         json.dumps({"object_type": "Contact", "where_clause": ""}),
     )
     assert isinstance(json.loads(result), (dict, list))
+
+
+def test_graph_execution_rejects_service_without_credentials():
+    reset_graph_runtime()
+    plan = json.loads(
+        ground_task(
+            goal="Query Salesforce contact records",
+            entities=["Salesforce contact"],
+            relations=[],
+            constraints=[],
+            desired_effects=[],
+            unknowns=["contact record"],
+            success_conditions=["matching contacts returned"],
+            top_k=12,
+        )
+    )
+    world = WorldState()
+    world.meta.allowed_services = ["gmail"]
+    result = execute_graph_tool(
+        world,
+        plan["plan_id"],
+        "salesforce_query",
+        json.dumps({"object_type": "Contact", "where_clause": ""}),
+    )
+    assert json.loads(result)["error"]["code"] == 401
+
+
+def test_graph_runtime_fails_closed_when_artifact_is_missing(monkeypatch, tmp_path):
+    reset_graph_runtime()
+    missing = tmp_path / "missing-graph.json"
+    monkeypatch.setenv("AUTOMATIONBENCH_GRAPH_PATH", str(missing))
+    with pytest.raises(FileNotFoundError, match="Build it explicitly"):
+        ground_task(
+            goal="Send an email",
+            entities=["email"],
+            relations=[],
+            constraints=[],
+            desired_effects=["email sent"],
+            unknowns=[],
+            success_conditions=[],
+        )
+    reset_graph_runtime()
 
 
 @pytest.mark.asyncio

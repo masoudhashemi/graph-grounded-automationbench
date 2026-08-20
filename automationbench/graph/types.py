@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+import hashlib
+import json
 from typing import Any
 
 
@@ -82,15 +84,63 @@ class CapabilityGraph:
             "edges": [asdict(edge) for edge in self.edges],
         }
 
+    def content_sha256(self) -> str:
+        """Return a stable fingerprint of graph semantics and build inputs."""
+        metadata = {
+            key: value
+            for key, value in self.metadata.items()
+            if key not in {"content_sha256", "created_at"}
+        }
+        payload = {
+            "version": self.version,
+            "metadata": metadata,
+            "nodes": sorted(
+                (asdict(node) for node in self.nodes.values()),
+                key=lambda node: node["id"],
+            ),
+            "edges": sorted(
+                (asdict(edge) for edge in self.edges),
+                key=lambda edge: (
+                    edge["source"],
+                    edge["target"],
+                    edge["kind"],
+                    json.dumps(edge, sort_keys=True, separators=(",", ":")),
+                ),
+            ),
+        }
+        encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        return hashlib.sha256(encoded).hexdigest()
+
+    def validate(self) -> None:
+        """Reject malformed or stale graph structure before retrieval."""
+        dangling = [
+            (edge.source, edge.target, edge.kind)
+            for edge in self.edges
+            if edge.source not in self.nodes or edge.target not in self.nodes
+        ]
+        if dangling:
+            raise ValueError(f"Capability graph contains dangling edges: {dangling[:5]}")
+
+        expected = self.metadata.get("content_sha256")
+        if expected is not None:
+            actual = self.content_sha256()
+            if expected != actual:
+                raise ValueError(
+                    "Capability graph content hash does not match its metadata; "
+                    "rebuild the graph artifact."
+                )
+
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> CapabilityGraph:
-        nodes = {
-            raw["id"]: CapabilityNode(**raw)
-            for raw in value.get("nodes", [])
-        }
-        return cls(
+        raw_nodes = value.get("nodes", [])
+        node_ids = [raw["id"] for raw in raw_nodes]
+        if len(node_ids) != len(set(node_ids)):
+            raise ValueError("Capability graph contains duplicate node IDs")
+        graph = cls(
             version=value["version"],
             metadata=value.get("metadata", {}),
-            nodes=nodes,
+            nodes={raw["id"]: CapabilityNode(**raw) for raw in raw_nodes},
             edges=[CapabilityEdge(**raw) for raw in value.get("edges", [])],
         )
+        graph.validate()
+        return graph

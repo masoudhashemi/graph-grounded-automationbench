@@ -8,20 +8,27 @@ This fork adds a neuro-symbolic, graph-grounded agent for AutomationBench.
 It follows three steps:
 
 1. **Symbolize** the natural-language request as a typed task containing goals, entities, relations, constraints, desired effects, unknowns, and success conditions.
-2. **Ground** the symbolic task in a reusable capability graph of services, tools, entities, operations, schemas, and task-derived co-occurrence.
+2. **Ground** the symbolic task in a reusable capability graph of services, tools, entities, operations, effects, dataflow dependencies, workflow motifs, schemas, and task-derived co-occurrence.
 3. **Solve** the task using only the bounded subgraph, with schema validation at execution time.
 
 The implementation includes:
 
 - deterministic train and evaluation splits;
 - in-domain and cross-domain graph construction;
+- directed `PRODUCES`, `ACCEPTS_VALUE`, `MUTATES`, `DATAFLOW_TO`, and `PRECEDES` relationships;
+- reusable lookup/mutation/notification workflow motifs generalized from graph-training tasks;
+- artifact, split, and tool-registry fingerprints with fail-closed loading;
 - the `ground_task` and `execute_graph_tool` meta-tools;
-- compact graph retrieval for lower context usage;
+- compact graph retrieval with stage coverage and explicit dependencies;
 - paired experiment comparison utilities;
 - Qwen XML tool-call recovery for OpenRouter responses.
 
 The accompanying article is available at
 [Symbolize, Ground, Solve](https://masoudhashemi.github.io/graph-grounded-automationbench/).
+
+For implementation details, artifact schemas, build commands, retrieval scoring,
+execution guardrails, evaluation guidance, and known limitations, see the
+[Graph-Grounded System Technical Reference](docs/graph-system.md).
 
 This repository is based on
 [Zapier AutomationBench](https://github.com/zapier/AutomationBench).
@@ -122,7 +129,7 @@ uv run auto-bench --model claude-haiku-4-5-20251001
 | -------------------- | ---------------- | ------------------------------------------------------- |
 | `--model`            | `gpt-5-mini`     | Model name for evaluation                               |
 | `--domains`          | `all`            | Comma-separated domains or "all"                        |
-| `--toolset`          | `api`            | Tool style: `api`, `zapier`, or `limited_zapier`        |
+| `--toolset`          | `api`            | Tool style; graph mode is `graph_zapier`                |
 | `--base-url`         | OpenAI           | API endpoint URL                                        |
 | `--api-key`          | -                | API key (or use env var)                                |
 | `--api-key-var`      | `OPENAI_API_KEY` | Environment variable for API key                        |

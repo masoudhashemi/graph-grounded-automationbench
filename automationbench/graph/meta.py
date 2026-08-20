@@ -11,7 +11,7 @@ import uuid
 
 from jsonschema import ValidationError, validate
 
-from automationbench.graph.builder import DEFAULT_GRAPH_PATH, build_default_graph
+from automationbench.graph.builder import DEFAULT_GRAPH_PATH
 from automationbench.graph.retrieval import GraphRetriever
 from automationbench.graph.types import SymbolicTask
 from automationbench.schema.world import WorldState
@@ -42,7 +42,10 @@ def _get_retriever() -> GraphRetriever:
         configured = os.environ.get("AUTOMATIONBENCH_GRAPH_PATH")
         path = Path(configured) if configured else DEFAULT_GRAPH_PATH
         if not path.exists():
-            build_default_graph()
+            raise FileNotFoundError(
+                f"Capability graph artifact not found at {path}. "
+                "Build it explicitly with `python -m automationbench.graph.builder`."
+            )
         _retriever = GraphRetriever.load(path)
     return _retriever
 
@@ -129,6 +132,31 @@ def execute_graph_tool(
         )
 
     retriever = _get_retriever()
+    node = retriever.graph.nodes.get(f"tool:{tool_name}")
+    if node is None:
+        raise ValueError(
+            f"Tool {tool_name!r} is missing from the loaded capability graph. "
+            "Rebuild the graph artifact."
+        )
+    service = str(node.attributes.get("service", ""))
+    allowed_services = world.meta.allowed_services
+    if (
+        allowed_services is not None
+        and service in WorldState.model_fields
+        and service not in allowed_services
+    ):
+        return json.dumps(
+            {
+                "error": {
+                    "code": 401,
+                    "message": (
+                        f"No {service} account is connected to this workspace "
+                        "(no credentials configured for this service)."
+                    ),
+                }
+            }
+        )
+
     schema = retriever.tool_info[tool_name]["parameters"]
     try:
         parsed = json.loads(arguments)
