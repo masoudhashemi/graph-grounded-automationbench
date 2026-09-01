@@ -214,6 +214,7 @@ async def run_evaluation(
     search_top_k: int | None = None,
     dataset_split: str | None = None,
     per_domain_examples: int | None = None,
+    graph_system_prompt: bool = True,
     batch: bool = False,
     batch_linger_seconds: float = 20.0,
     batch_poll_seconds: float = 30.0,
@@ -307,6 +308,33 @@ async def run_evaluation(
         sampling_args = sampling_args or {}
         sampling_args["extra_body"] = {**sampling_args.get("extra_body", {}), **parsed}
 
+    # Initialize trajectory library for trajectory_guided toolset
+    if toolset == "trajectory_guided":
+        from automationbench.graph.trajectory_library import get_trajectory_library
+
+        # Build oracle tool lookup from the full dataset
+        full_dataset = get_combined_dataset(domains)
+        oracle_lookup: dict[str, set[str]] = {}
+        for row in full_dataset:
+            row_info = row["info"]
+            if isinstance(row_info, str):
+                row_info = json.loads(row_info)
+            oracle_lookup[row_info["task_name"]] = set(row_info["zapier_tools"])
+
+        # Exclude heldout tasks from the library (no data leakage)
+        exclude_tasks: set[str] = set()
+        if dataset_split == "heldout":
+            exclude_tasks = {
+                (json.loads(r["info"]) if isinstance(r["info"], str) else r["info"])["task_name"]
+                for r in dataset
+            }
+
+        get_trajectory_library(
+            exclude_tasks=exclude_tasks,
+            oracle_lookup=oracle_lookup,
+        )
+        console.print(f"[key]Trajectory library:[/key] {len(exclude_tasks)} tasks excluded")
+
     # Create environment
     env = AutomationBenchEnv(
         dataset=dataset,
@@ -314,6 +342,7 @@ async def run_evaluation(
         max_turns=max_turns,
         toolset=toolset,
         search_top_k=search_top_k,
+        graph_system_prompt=graph_system_prompt,
     )
     console.print(f"[key]Toolset:[/key] {toolset}")
 
@@ -655,8 +684,8 @@ Examples:
         "--toolset",
         type=str,
         default="api",
-        choices=["zapier", "graph_zapier", "limited_zapier", "api"],
-        help="Toolset: API search, BM25 Zapier search, graph-grounded Zapier search, or oracle-limited Zapier tools",
+        choices=["zapier", "graph_zapier", "graph_direct", "graph_guided", "trajectory_guided", "recipe_guided", "recipe_compact", "graph_orchestrated", "graph_constrained", "limited_zapier", "api"],
+        help="Toolset: API search, BM25 Zapier search, graph-grounded Zapier search, graph-selected direct tools, or oracle-limited Zapier tools",
     )
     parser.add_argument(
         "--dataset-split",
@@ -669,6 +698,12 @@ Examples:
         type=int,
         default=None,
         help="With --dataset-split, select a stable balanced count from each domain",
+    )
+    parser.add_argument(
+        "--graph-system-prompt",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Append the graph plan protocol instructions for graph_zapier (default: enabled)",
     )
     parser.add_argument(
         "--max-concurrent",
@@ -790,6 +825,7 @@ Examples:
             search_top_k=args.search_top_k,
             dataset_split=args.dataset_split,
             per_domain_examples=args.per_domain_examples,
+            graph_system_prompt=args.graph_system_prompt,
             batch=args.batch,
             batch_linger_seconds=args.batch_linger_seconds,
             batch_poll_seconds=args.batch_poll_seconds,

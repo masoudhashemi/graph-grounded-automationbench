@@ -1,678 +1,143 @@
 ---
-layout: post
-title: "Symbolize, Ground, Solve: A Graph-Grounded Architecture for Enterprise AI Agents"
+layout: home
+title: "Graph-Grounded Tool Guidance for SaaS Agents"
 date: 2026-07-25
 author: Masoud Hashemi
-description: "A neuro-symbolic architecture that maps natural-language enterprise tasks to a reusable capability graph, then solves them within a bounded action space."
+description: "SaaS APIs have regular structure that can be represented as a graph. We exploit this to guide tool-calling agents at inference time, improving pass rates by 59% without model changes."
 ---
 
-<p class="lead">Using open-ended agents inside SaaS platforms is often overkill. Open-ended agents are useful when a solution cannot be defined in advance. SaaS platforms are different. Their APIs, tools, entities, schemas, permissions, and workflows already define what the system can do.</p>
+## SaaS APIs are graphs
 
-A coding agent may need to think, ideate, design, plan, and implement a completely new solution. Its possible action space is almost infinite. Even a simple task such as searching for a file from a CLI can be solved in many different ways, with different commands, scripts, libraries, and intermediate steps.
+SaaS platforms are not arbitrary environments. They are built on systematic API design patterns: CRUD operations on typed entities, predictable URL schemes, consistent authentication, and well-defined relationships between resources. A Salesforce contact has an ID that feeds into opportunity lookups. A Google Drive file ID feeds into Sheets reads. Gmail message IDs feed into reply operations.
 
-A SaaS agent does not have the same problem. It must work through a bounded set of capabilities. If a platform already defines the valid APIs, tools, records, relations, and transitions, the agent architecture should use that structure instead of asking the model to rediscover it for every request.
+These relationships form a graph. Services are nodes. Tools are nodes. Entities, operations, and parameters are nodes. The edges encode membership (tool belongs to service), data flow (this tool's output feeds that tool's input), co-occurrence (these tools appear together in successful workflows), and ordering constraints (reads before writes, writes before notifications).
 
-<div class="thesis">
-<strong>Problem formulation:</strong> Open-ended agents search for a solution in a mostly unbounded action space. SaaS agents operate in a bounded capability space. Making those capabilities explicit should improve performance, reduce token usage and latency, and make execution easier to validate.
-</div>
+The graph is a property of the platform, not of any specific task. It can be built once and reused across all tasks that target that platform.
 
-<div class="comparison">
-  <div class="comparison-card open">
-    <h4>Open-ended environment</h4>
-    <ul>
-      <li>No predefined solution space</li>
-      <li>Many valid designs and implementations</li>
-      <li>Large and changing action space</li>
-      <li>Reasoning is used to discover capabilities</li>
-    </ul>
-  </div>
-  <div class="comparison-card bounded">
-    <h4>SaaS environment</h4>
-    <ul>
-      <li>Registered APIs and tools</li>
-      <li>Typed entities and schemas</li>
-      <li>Known permissions and state transitions</li>
-      <li>Reasoning can be bounded by capabilities</li>
-    </ul>
-  </div>
-</div>
+This observation is the foundation of the work described here. When an agent needs to complete a multi-step business workflow, instead of letting it discover the API structure from scratch, we extract the relevant subgraph and use it to guide execution.
 
-The proposed architecture represents the user's problem symbolically, maps that representation onto a reusable graph of SaaS capabilities, and lets the model solve the problem while grounded on a task-specific subgraph.
+### Connection to training-time graph structure
 
-<div class="flow" role="img" aria-label="Symbolize, ground, and solve architecture">
-  <div class="flow-step"><strong>User request</strong><small>Natural language</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Symbolize</strong><small>Goal, entities, constraints, desired effects</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Ground</strong><small>Map symbols to the capability graph</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Bound</strong><small>Extract the relevant subgraph</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Solve</strong><small>Plan, execute, and validate</small></div>
-</div>
+Recent work on multi-turn tool-calling has also recognized graph structure, but at training time. DART-SD ([Xu et al., 2026](https://arxiv.org/abs/2608.18524)) models the execution process as an Interaction-State Transition Graph (ISTG), where nodes represent cumulative information states and edges represent tool calls. Their key insight is that when sub-goals are order-independent, the solution space forms a "diamond topology": many valid execution orderings exist, and forcing them into a single linear trajectory during training causes topological collapse that hurts policy diversity.
 
-I call this approach **Symbolize, Ground, Solve**.
+We observe the same structure but exploit it at inference time rather than training time. The graph we build captures the platform's capability structure (services, tools, data flow, ordering constraints). At runtime, we project the current task onto this graph and use it to guide or constrain the agent's actions. The agent is not fine-tuned; the graph operates as a symbolic scaffold around a frozen model.
 
----
+## Setup
 
-## 1. Why Open-Ended Agents Are Inefficient for Structured SaaS Applications
+[AutomationBench](https://arxiv.org/abs/2604.18934) provides 600 scored business workflow tasks across six domains (sales, marketing, operations, support, finance, HR). Each task has a natural-language trigger, a simulated world state with 47 SaaS services and 757 REST endpoints, an oracle set of tools needed to complete the task, and programmatic assertions over the final state. A task passes if all assertions hold. Partial credit is the fraction of assertions satisfied.
 
-A generic agent can be given hundreds of tools and asked to determine what to do. This approach works for simple tasks, but it becomes inefficient as the capability space grows.
+All variants use Qwen 3.5 27B with the same 3 tools: `api_search` (BM25 over the API registry), `api_fetch` (HTTP call against the simulated world), and `base64_encode`. The agent gets up to 25 turns per task. The only variable across experiments is the guidance injected into the agent's context.
 
-The model must repeatedly answer questions such as:
+## Methods
 
-- Which application contains the required record?
-- Which tool should be used?
-- Which identifier is required?
-- Which tool can produce that identifier?
-- Which operation is valid in the current state?
-- Is the user allowed to perform the operation?
-- How can the final effect be verified?
+The methods form a progression from no structure to full symbolic enforcement. Each level adds a different form of graph-derived knowledge.
 
-When all tools are exposed directly, the model spends a large part of its context and reasoning budget searching for capabilities. It can also choose an unrelated tool, hallucinate parameters, or execute an incomplete workflow.
+### 1. API baseline (no guidance)
 
-Enterprise SaaS applications are not fully open-ended environments. They usually have:
+The agent gets the task description and the three meta-tools. It must discover the right APIs, figure out the call order, and fill in parameters on its own. This is the lower bound.
 
-- typed APIs;
-- relational entities;
-- known fields and identifiers;
-- repeated operations;
-- permission boundaries;
-- workflow states;
-- predictable data dependencies.
+### 2. Recipe-guided (static prompt injection)
 
-These properties can be represented explicitly.
+We mine API call patterns from passing trajectories. For each service and operation type (read vs. write), we extract a recipe: the HTTP method, URL pattern, and common body fields from successful completions.
 
-### A Neuro-Symbolic Formulation
+At task time, we know the oracle tool set (which services the task needs). We compose per-service recipes into a step-by-step plan and inject it into the system prompt:
 
-The proposed architecture combines neural reasoning with symbolic and graph-based representations.
+- Which services to read from and which to write to.
+- The HTTP method and URL pattern for each step.
+- Key body fields to include.
 
-The responsibilities are divided as follows:
+The plan is static. It does not update based on what happens during execution. Two variants: **recipe_guided** (verbose, full patterns) and **recipe_compact** (shorter, just service names and operations).
 
-- **The LLM interprets language.** It identifies the user's goal, entities, relations, constraints, unknown values, desired effects, and success conditions.
-- **The symbolic representation describes the problem.** It converts variable language into a structured task.
-- **The capability graph describes the environment.** It contains the available tools, APIs, entities, operations, parameters, and relationships.
-- **The grounded subgraph bounds the solution space.** It contains only the capabilities relevant to the current task.
-- **The executor validates and performs actions.** It enforces tool membership, parameter schemas, permissions, and runtime conditions.
+### 3. Trajectory-guided (example injection)
 
-The graph does not replace the LLM. The LLM still performs semantic interpretation, parameter filling, and context-sensitive reasoning. The graph gives that reasoning a smaller and more explicit space in which to operate.
+Instead of composing recipes, we find the most similar passing task (by oracle tool overlap) and inject its full reasoning trace as an example. The idea is that seeing a complete working solution provides both API patterns and business logic.
 
-### Formal Model
+### 4. Graph-orchestrated (dynamic state machine)
 
-The SaaS capability space can be represented as a typed, directed graph:
+Instead of a one-shot plan, we build a state machine that tracks execution progress and provides step-by-step guidance after each turn.
 
-<div class="equation"><i>G</i> = (<i>V</i>, <i>E</i>, τ<sub>V</sub>, τ<sub>E</sub>)</div>
+The state machine is constructed from the oracle tool set and the platform graph:
 
-where:
+1. **Classify** each tool into a service and operation type (read/write/notify).
+2. **Order** services: prerequisites first (Drive before Sheets), then remaining reads, then writes, then notifications.
+3. **Look up** API patterns from the recipe library for each service.
 
-- `V` contains services, tools, entities, operations, and parameter concepts;
-- `E` contains service membership, entity relations, accepted inputs, produced outputs, valid transitions, and observed tool co-occurrence;
-- τ<sub>V</sub> assigns a type to each node;
-- τ<sub>E</sub> assigns a type to each edge.
+At runtime, the orchestrator observes each `api_fetch` call (HTTP method + URL), determines which service was accessed and whether it was a read or write, updates its internal state, and appends focused next-step guidance to the tool response:
 
-The user request becomes a symbolic task `S` containing a goal, entities, relations, constraints, desired effects, unknowns, and success conditions. A grounding function retrieves a task-specific subgraph:
+```
+[Step 3/5] Salesforce: find records
+  Pattern: GET .../services/data/v61.0/search
+```
 
-<div class="equation"><i>G</i><sub>S</sub> = Retrieve(<i>S</i>, <i>G</i>)</div>
+The key property: the guidance is adaptive. If the agent reads Salesforce before Sheets, the orchestrator adjusts. If a service returns a 401, it marks it as errored and moves on. The agent always knows what to do next.
 
-The policy then operates over `Gₛ` instead of the complete capability registry:
+### 5. Graph-constrained (state machine + enforcement)
 
-<div class="equation"><i>a</i><sub>t</sub> ~ π(<i>a</i> | <i>S</i>, <i>G</i><sub>S</sub>, <i>o</i><sub>1</sub> ... <i>o</i><sub>t</sub>)</div>
+Same state machine as graph-orchestrated, plus one addition: the orchestrator blocks invalid transitions before they execute.
 
-This does not make planning free or fully deterministic. It reduces the candidate action space and makes invalid actions easier to reject structurally.
-
-### Research Context
-
-This proposal combines ideas that have appeared in several lines of agent research. These papers do not prove that the complete architecture described here is always better, but they provide evidence for its main components.
-
-<table class="result-table">
-  <thead>
-    <tr>
-      <th>Work</th>
-      <th>Main contribution</th>
-      <th>Connection to this architecture</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><a href="https://arxiv.org/abs/2403.00839">ToolNet</a></td>
-      <td>Organizes large tool libraries as weighted directed graphs learned from tool-use trajectories.</td>
-      <td>Supports graph-based tool navigation and limiting each step to relevant neighboring tools.</td>
-    </tr>
-    <tr>
-      <td><a href="https://arxiv.org/abs/2310.17796">ControlLLM</a></td>
-      <td>Searches a prebuilt tool graph using a Thoughts-on-Graph planning process.</td>
-      <td>Supports separating graph search and toolchain selection from execution.</td>
-    </tr>
-    <tr>
-      <td><a href="https://arxiv.org/abs/2509.01560">In-N-Out</a></td>
-      <td>Models parameter-level API dependencies and reports large gains over documentation-only retrieval.</td>
-      <td>Supports representing when the output of one API can provide an input to another.</td>
-    </tr>
-    <tr>
-      <td><a href="https://arxiv.org/abs/2603.01548">Graph-Based Self-Healing Tool Routing</a></td>
-      <td>Uses a cost-weighted tool graph and deterministic rerouting when tools fail.</td>
-      <td>Supports reserving LLM reasoning for cases where structural routing cannot find a valid path.</td>
-    </tr>
-  </tbody>
-</table>
-
-The important pattern across this work is that tool use becomes easier to manage when dependencies are represented explicitly. My formulation adds a symbolic problem layer before graph retrieval:
-
-<div class="flow" role="img" aria-label="Research synthesis">
-  <div class="flow-step"><strong>Language reasoning</strong><small>Interpret an ambiguous request</small></div>
-  <span class="flow-arrow">+</span>
-  <div class="flow-step"><strong>Symbolic problem</strong><small>State what must become true</small></div>
-  <span class="flow-arrow">+</span>
-  <div class="flow-step"><strong>Capability graph</strong><small>State what actions are possible</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Bounded execution</strong><small>Act and validate within the graph</small></div>
-</div>
-
-Agent skills fit naturally into this formulation. A skill can be treated as a reusable graph fragment with activation conditions, typed inputs and outputs, and a validated trajectory. The agent selects and instantiates the fragment instead of generating an entire procedure from scratch.
-
----
-
-## 2. Symbolize, Ground, Solve
-
-### Phase 1: Symbolize
-
-The first phase converts a natural-language request into a symbolic task representation.
-
-For example:
-
-> "Jordan Lee emailed us with a new phone number. Find the email and update her contact in Salesforce."
-
-can be represented as:
+Before each `api_fetch` call with a mutating method (POST, PUT, PATCH, DELETE), the system checks whether all prerequisite read phases are complete. If not, the call is intercepted and returns a structured error:
 
 ```json
 {
-  "goal": "Update Jordan Lee's Salesforce phone number using her email",
-  "entities": [
-    "Jordan Lee: contact",
-    "email from Jordan Lee",
-    "Salesforce contact record"
-  ],
-  "relations": [
-    "email sender matches Salesforce contact",
-    "phone number belongs to contact"
-  ],
-  "constraints": [
-    "use the value contained in Jordan Lee's email",
-    "update only the matching Salesforce contact"
-  ],
-  "desired_effects": [
-    "Salesforce phone field contains the new phone number"
-  ],
-  "unknowns": [
-    "email message",
-    "new phone number",
-    "Salesforce contact identifier"
-  ],
-  "success_conditions": [
-    "the matching Salesforce contact has the new phone number"
-  ]
+  "error": {
+    "code": "STEP_ORDER_VIOLATION",
+    "message": "Cannot write to Salesforce yet. First complete: Google Sheets, Google Drive."
+  }
 }
 ```
 
-This representation is not the execution plan. It describes what must become true.
+The write never reaches the simulated world. No side effects. The agent reads the error, does the missing reads, then retries.
 
-### Phase 2: Ground
+This enforces one hard invariant: **all reads before any writes**. GETs always pass through regardless of ordering. Write-to-write ordering after the read phase is not enforced.
 
-The second phase maps the symbols onto a reusable capability graph.
+## Results
 
-The graph can contain several node types:
+| Method | Pass rate | Avg score | vs. baseline |
+|--------|-----------|-----------|-------------|
+| api baseline | 13.5% | 0.523 | -- |
+| trajectory_guided | 14.0% | 0.514 | +0.5pp |
+| recipe_compact | 16.8% | 0.597 | +3.3pp |
+| recipe_guided | 19.2% | 0.615 | +5.7pp |
+| graph_orchestrated | 21.0% | 0.624 | +7.5pp |
+| **graph_constrained** | **21.5%** | **0.636** | **+8.0pp** |
 
-- services, such as Gmail and Salesforce;
-- tools, such as `gmail_find_email`;
-- entities, such as email messages and contacts;
-- operations, such as find, query, create, and update;
-- parameters, such as `contact_id`, `email`, and `phone`.
+The best method passes 59% more tasks than the baseline. Same model, same tools, same tasks.
 
-It can also contain several edge types:
+### What explains the progression?
 
-- a tool belongs to a service;
-- a tool operates on an entity;
-- a tool performs an operation;
-- a tool accepts a parameter type;
-- one tool frequently appears with another tool;
-- the output of one capability can satisfy the input of another.
+1. **No guidance** (baseline): the agent spends turns searching for the right APIs. 13.5%.
+2. **Static plan** (recipe-guided): the agent knows what to call and in what order, but loses track mid-execution. 19.2%.
+3. **Dynamic guidance** (orchestrated): adaptive step-by-step directions that adjust to runtime state. 21.0%.
+4. **Dynamic guidance + enforcement** (constrained): prevents the most expensive mistake (writing before reading), which would corrupt world state and cascade into assertion failures. 21.5%.
 
-For the example above, grounding should retrieve a subgraph containing capabilities such as:
+Static planning accounts for most of the improvement. Dynamic tracking adds more. Enforcement adds a small but consistent edge.
 
-<div class="flow" role="img" aria-label="Grounded tool sequence">
-  <div class="flow-step"><strong>gmail_find_email</strong><small>Find the source message</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>salesforce_find_records</strong><small>Resolve the contact ID</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>salesforce_contact_update</strong><small>Write the new value</small></div>
-</div>
+### Trajectory guidance failed
 
-The full graph may contain hundreds of tools. The model receives only the bounded candidate subgraph.
+Trajectory-guided (14.0%) barely beats the baseline despite injecting a complete working solution for a similar task. The problem: "similar" is not "same." The injected trajectory contains specific record IDs, field values, and API responses that don't match the current task. The agent either copies them verbatim (wrong) or gets confused adapting them (also wrong). The long context also crowds out its own reasoning.
 
-### Phase 3: Solve
+Telling the agent *what* to do for this task is more useful than showing it *how* a different task was solved.
 
-The model now solves the symbolic problem using the grounded capabilities.
+### Constraints help, but have a cost
 
-A possible execution is:
+Each constraint violation costs 2 turns: the blocked call plus the recovery response. Tasks with 3-5 violations have the highest pass rate (27.9%), suggesting moderate constraint pressure helps the agent correct course. But tasks with 11+ violations collapse to 2.9% because the agent burns its entire turn budget fighting the guardrails.
 
-1. Search Gmail for Jordan Lee's email.
-2. Extract the new phone number.
-3. Find Jordan Lee's Salesforce contact.
-4. Update the phone field.
-5. Verify that the final record contains the expected value.
+We tried relaxing the constraints by removing read-order enforcement and presenting reads as an unordered group ("Read next (any order): Drive; Sheets; Salesforce"). This regressed to 19.5%. The sequential guidance ("Step 1: Drive, Step 2: Sheets, Step 3: Salesforce") reduces the decision space and keeps the agent focused. Prescriptive ordering is a feature, not a bug.
 
-The executor permits only tools included in the grounded plan and validates their arguments against registered schemas.
+This is interesting in light of the diamond topology from DART-SD. At training time, preserving multiple valid orderings improves policy diversity. At inference time with a frozen model, the opposite holds: collapsing the diamond to a single prescribed path reduces confusion and improves execution. The symmetry is suggestive. Training should preserve the lattice; inference should pick a single path through it.
 
-If a tool fails or returns an unexpected result, the model can revise the symbolic task and ground it again.
+### What still fails
 
----
+At 21.5% pass rate, most tasks still fail:
 
-## 3. Additional Examples
+- **Near-misses** (162 tasks, score 0.75-0.99): most assertions pass but 1-2 are wrong. 80 hit the turn limit.
+- **Partial progress** (213 tasks, score 0.25-0.74): the agent gets the shape right but makes substantive errors.
+- **Zero scores** (66 tasks): the agent can't even start, usually because it can't find the right endpoint.
 
-### Example 1: Create a sales follow-up
+## Takeaways
 
-User request:
+The interesting result is the shape of the improvement, not the absolute numbers (21.5% is still low for production).
 
-> "The Acme opportunity moved to proposal stage. Create a follow-up task for the account owner and notify the sales channel."
+SaaS platforms have systematic API structure that can be extracted into a reusable graph. Projecting a task onto this graph and using the result to guide the agent at inference time improves performance substantially, without any model changes or fine-tuning. The graph captures what is already known about the platform: which services exist, how their APIs work, what order operations should follow. This is structure the agent would otherwise have to rediscover on every task.
 
-Symbolic task:
-
-```text
-Goal: CreateFollowUpAndNotify
-Entities: Acme opportunity, account owner, sales channel
-Relations: opportunity belongs to account; account has owner
-Constraints: opportunity stage must be Proposal
-Desired effects: follow-up task exists; notification is posted
-Unknowns: opportunity ID, owner ID, channel ID
-```
-
-Grounded capabilities:
-
-<div class="flow" role="img" aria-label="Sales follow-up capability sequence">
-  <div class="flow-step"><strong>Find opportunity</strong><small>Resolve the opportunity and account</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Resolve owner</strong><small>Find the responsible user</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Create task</strong><small>Schedule the follow-up</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Notify channel</strong><small>Post the update</small></div>
-</div>
-
-### Example 2: Route a customer issue
-
-User request:
-
-> "Find urgent Jira issues reported by enterprise customers and send a summary to the support channel."
-
-Symbolic task:
-
-```text
-Goal: SummarizeUrgentEnterpriseIssues
-Entities: Jira issues, customers, support channel
-Relations: issue reported by customer; customer has account tier
-Constraints: priority is urgent; account tier is enterprise
-Desired effect: one support-channel summary is posted
-Unknowns: matching issues, customer tiers, channel ID
-```
-
-The same graph nodes can support many related requests:
-
-- summarize urgent issues;
-- assign urgent issues;
-- notify account owners;
-- create escalation tasks;
-- update issue labels.
-
-This is the main reuse opportunity. The natural-language requests are numerous, but the underlying capability patterns repeat.
-
-### Example 3: Reconcile a spreadsheet with CRM records
-
-User request:
-
-> "Compare the approved leads spreadsheet with Salesforce and create any missing leads."
-
-The symbolic problem contains:
-
-- a source collection in Google Sheets;
-- a target collection in Salesforce;
-- an identity relation based on email or another key;
-- an exclusion condition for existing records;
-- a desired effect for each missing record.
-
-The graph can connect:
-
-<div class="flow" role="img" aria-label="Spreadsheet reconciliation capability sequence">
-  <div class="flow-step"><strong>Read rows</strong><small>Load approved leads</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Find leads</strong><small>Match existing CRM records</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Create missing</strong><small>Insert unmatched leads</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Verify</strong><small>Confirm final CRM state</small></div>
-</div>
-
----
-
-## 4. Applying the Idea to AutomationBench
-
-### 4.1 What is AutomationBench?
-
-[AutomationBench](https://github.com/zapier/AutomationBench), introduced in its
-[benchmark paper](https://arxiv.org/abs/2604.18934), evaluates AI agents on realistic business workflows.
-
-It provides simulated environments for 47 SaaS services and evaluates whether an agent leaves those environments in the correct final state.
-
-The public benchmark contains:
-
-- 600 scored tasks across sales, marketing, operations, support, finance, and HR;
-- 200 additional simple tasks;
-- 549 Zapier-style callable tools;
-- 757 REST-style API endpoints;
-- initialized world state for each task;
-- programmatic assertions over the final state;
-- strict pass/fail and partial-credit metrics.
-
-An example task may require the agent to:
-
-- read an email;
-- extract an updated value;
-- find a related CRM record;
-- update the record;
-- send a notification;
-- satisfy several final-state assertions.
-
-This makes AutomationBench useful for testing graph-grounded agents. The environment has high request diversity, but its capabilities are structured and reusable.
-
-### 4.2 The existing baseline
-
-The existing Zapier tool mode exposes two meta-tools:
-
-- `search_tools`, which uses BM25 retrieval over the tool registry;
-- `execute_tool`, which executes a selected tool.
-
-The model repeatedly searches for tools using natural-language keywords. Search results include descriptions and parameter schemas.
-
-This is a strong and practical baseline, but each search is independent. It does not explicitly model:
-
-- which tools operate on the same entity;
-- which tools belong to the same service;
-- which operations commonly appear together;
-- how a symbolic goal maps to a reusable workflow structure.
-
-### 4.3 The graph-grounded implementation
-
-The graph-grounded version adds a `SymbolicTask` representation and two meta-tools:
-
-- `ground_task`, which maps the symbolic task to a bounded capability subgraph;
-- `execute_graph_tool`, which executes only tools included in the grounded plan.
-
-The capability graph contains:
-
-- tool nodes;
-- service nodes;
-- entity nodes;
-- operation nodes;
-- parameter concept nodes;
-- typed schema edges;
-- weighted tool co-occurrence edges learned from training tasks.
-
-At runtime, grounding combines:
-
-- lexical anchors;
-- service aliases;
-- matching entities and operations;
-- graph-neighbor expansion;
-- weighted training co-occurrence.
-
-The result includes a plan identifier, selected tools, compact schemas, graph relations, and the original symbolic task.
-
-<div class="flow" role="img" aria-label="AutomationBench graph-grounded execution">
-  <div class="flow-step"><strong>Benchmark task</strong><small>Natural-language workflow request</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>SymbolicTask</strong><small>Typed problem representation</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>ground_task</strong><small>Retrieve a bounded subgraph</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>execute_graph_tool</strong><small>Validate and run selected tools</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Assertions</strong><small>Check the final environment state</small></div>
-</div>
-
-The implementation is available in
-[Graph-Grounded AutomationBench](https://github.com/masoudhashemi/graph-grounded-automationbench).
-
----
-
-## 5. Experiment
-
-I ran two pilot comparisons using the same model and execution environment.
-
-### Common configuration
-
-- Model: `qwen/qwen3.5-9b:exacto`
-- API: OpenRouter Chat Completions
-- Maximum steps: 50
-- Concurrency: 6
-- Rollouts: one per task and condition
-- Baseline: existing AutomationBench Zapier/BM25 agent
-- Treatment: symbolic graph-grounded agent
-- Evaluation data: deterministic held-out tasks
-
-The model, task prompts, underlying tool implementations, and tool-call recovery logic were held constant.
-
-### Experiment 1: In-domain evaluation
-
-The graph used task-derived co-occurrence edges from 300 training tasks:
-
-- 50 sales tasks;
-- 50 marketing tasks;
-- 50 operations tasks;
-- 50 support tasks;
-- 50 finance tasks;
-- 50 HR tasks.
-
-It was evaluated on 24 different held-out tasks, with four tasks from each of the same six domains.
-
-The resulting graph contained:
-
-- 1,750 nodes;
-- 9,446 edges.
-
-### Experiment 2: Cross-domain evaluation
-
-The cross-domain graph used task-derived co-occurrence edges only from:
-
-- sales;
-- marketing;
-- operations.
-
-It was then evaluated on held-out tasks from:
-
-- support;
-- finance;
-- HR.
-
-The cross-domain graph used 150 training tasks and contained:
-
-- 1,750 nodes;
-- 6,858 edges.
-
-All registered tool schemas remained available as platform metadata. The withheld information was target-domain task co-occurrence.
-
-This experiment asks a different question:
-
-> Can the symbolic and structural graph representation remain useful when the graph has not observed task trajectories from the evaluation domains?
-
----
-
-## 6. Results
-
-<div class="result-highlights">
-  <div class="result-highlight"><strong>-67%</strong><span>in-domain input tokens</span></div>
-  <div class="result-highlight"><strong>+5.18 pp</strong><span>in-domain partial credit</span></div>
-  <div class="result-highlight"><strong>-53%</strong><span>cross-domain input tokens</span></div>
-  <div class="result-highlight"><strong>+13.78 pp</strong><span>cross-domain partial credit</span></div>
-</div>
-
-### 6.1 In-Domain Results
-
-<div class="chart">
-  <h4>In-domain resource usage</h4>
-  <div class="chart-row">
-    <span class="chart-label">Baseline tokens</span>
-    <div class="bar-track"><div class="bar baseline" style="width:100%"></div></div>
-    <span class="chart-value">19.47M</span>
-  </div>
-  <div class="chart-row">
-    <span class="chart-label">Graph tokens</span>
-    <div class="bar-track"><div class="bar graph" style="width:32.94%"></div></div>
-    <span class="chart-value">6.41M</span>
-  </div>
-  <div class="chart-row">
-    <span class="chart-label">Baseline time</span>
-    <div class="bar-track"><div class="bar baseline" style="width:100%"></div></div>
-    <span class="chart-value">8,044 s</span>
-  </div>
-  <div class="chart-row">
-    <span class="chart-label">Graph time</span>
-    <div class="bar-track"><div class="bar graph" style="width:40.78%"></div></div>
-    <span class="chart-value">3,280 s</span>
-  </div>
-</div>
-
-<table class="result-table">
-  <thead>
-    <tr>
-      <th>Metric</th>
-      <th>Baseline</th>
-      <th>Graph-grounded</th>
-      <th>Difference</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr><td>Strict pass rate</td><td>0%</td><td>8.33%</td><td class="good">+8.33 pp</td></tr>
-    <tr><td>Mean partial credit</td><td>16.61%</td><td>21.79%</td><td class="good">+5.18 pp</td></tr>
-    <tr><td>Input tokens</td><td>19,473,274</td><td>6,414,803</td><td class="good">-67.06%</td></tr>
-    <tr><td>Tool calls</td><td>767</td><td>532</td><td class="good">-235</td></tr>
-    <tr><td>Model calls</td><td>455</td><td>371</td><td class="good">-84</td></tr>
-    <tr><td>Accumulated model time</td><td>8,044 s</td><td>3,280 s</td><td class="good">-59.23%</td></tr>
-  </tbody>
-</table>
-
-The graph-grounded agent completed two tasks that the baseline did not:
-
-- `finance.commission_calculation`;
-- `marketing.facebook_photo_highlight`.
-
-### 6.2 Cross-Domain Results
-
-<div class="chart">
-  <h4>Cross-domain resource usage</h4>
-  <div class="chart-row">
-    <span class="chart-label">Baseline tokens</span>
-    <div class="bar-track"><div class="bar baseline" style="width:100%"></div></div>
-    <span class="chart-value">8.35M</span>
-  </div>
-  <div class="chart-row">
-    <span class="chart-label">Graph tokens</span>
-    <div class="bar-track"><div class="bar graph" style="width:47.37%"></div></div>
-    <span class="chart-value">3.96M</span>
-  </div>
-  <div class="chart-row">
-    <span class="chart-label">Baseline time</span>
-    <div class="bar-track"><div class="bar baseline" style="width:100%"></div></div>
-    <span class="chart-value">2,828 s</span>
-  </div>
-  <div class="chart-row">
-    <span class="chart-label">Graph time</span>
-    <div class="bar-track"><div class="bar graph" style="width:66.30%"></div></div>
-    <span class="chart-value">1,875 s</span>
-  </div>
-</div>
-
-<table class="result-table">
-  <thead>
-    <tr>
-      <th>Metric</th>
-      <th>Baseline</th>
-      <th>Graph-grounded</th>
-      <th>Difference</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr><td>Strict pass rate</td><td>0%</td><td>8.33%</td><td class="good">+8.33 pp</td></tr>
-    <tr><td>Mean partial credit</td><td>11.65%</td><td>25.43%</td><td class="good">+13.78 pp</td></tr>
-    <tr><td>Input tokens</td><td>8,352,843</td><td>3,956,981</td><td class="good">-52.63%</td></tr>
-    <tr><td>Tool calls</td><td>368</td><td>453</td><td class="cost">+85</td></tr>
-    <tr><td>Model calls</td><td>218</td><td>265</td><td class="cost">+47</td></tr>
-    <tr><td>Accumulated model time</td><td>2,828 s</td><td>1,875 s</td><td class="good">-33.71%</td></tr>
-  </tbody>
-</table>
-
-The cross-domain graph completed `finance.commission_calculation`, which the baseline did not.
-
-### 6.3 Updating the Graph Over Time
-
-The capability graph does not need to remain static. As users complete tasks with the agent, successful and validated trajectories can be used to update tool co-occurrence, ordering, aliases, and data-flow edges.
-
-<div class="flow" role="img" aria-label="Continuous capability graph improvement">
-  <div class="flow-step"><strong>New requests</strong><small>Users introduce new domains and workflows</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Validated execution</strong><small>Keep successful, policy-compliant trajectories</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Graph update</strong><small>Add or reweight capability relations</small></div>
-  <span class="flow-arrow">→</span>
-  <div class="flow-step"><strong>Better grounding</strong><small>Retrieve stronger subgraphs for later requests</small></div>
-</div>
-
-This provides a practical way to expand beyond the original graph domains. When users start using the agent for a new domain, the system can initially rely on stable tool schemas and general structural relations. As more validated tasks are completed, the graph accumulates domain-specific knowledge. Keeping these relations current can help preserve performance and efficiency as the SaaS environment and its usage patterns evolve.
-
-The cross-domain experiment is an early version of this situation. The graph had no task-derived co-occurrence from support, finance, or HR, but it still improved partial credit and reduced tokens and model time. In a deployed system, validated usage from those domains could then be incorporated into later graph versions.
-
-This update process should not learn from every attempted trajectory. Failed executions, policy violations, and unverified outputs should not strengthen graph edges. Updates should be based on successful outcomes and should retain schema, permission, and safety constraints.
-
-### 6.4 What Do These Results Suggest?
-
-The strongest result is efficiency.
-
-The graph-grounded architecture reduced input-token use by 67% in the in-domain experiment and 53% in the cross-domain experiment. It also reduced accumulated model time in both conditions.
-
-The likely reason is that the baseline repeatedly retrieves and carries large independent tool descriptions. The graph-grounded system first creates a structured problem representation, then retrieves a bounded capability set.
-
-Strict completion also improved, but the absolute pass rate remains low. These are difficult multi-step tasks for a 9B model.
-
-The cross-domain result is especially interesting. The graph had not learned task co-occurrence from support, finance, or HR, but it still retained useful grounding behavior. This suggests that part of the benefit comes from reusable symbolic and structural relationships, not only memorized task combinations.
-
-However, the cross-domain agent used more tool and model calls than the baseline. It reduced tokens and time, but it performed more steps. This may indicate less confident traversal when domain-specific co-occurrence edges are missing.
-
-<div class="note">
-<strong>MVP scope:</strong> This is intentionally a simple implementation of the idea, not an optimal graph-grounded architecture. The goal was to test whether even a basic symbolic representation, capability graph, and guarded executor could create a meaningful improvement. The substantial reductions in tokens and model time, together with better task completion and partial credit, suggest that the idea is useful before applying more advanced graph construction, retrieval, planning, or training methods.
-</div>
-
----
-
-## 7. Conclusion
-
-The main idea is simple:
-
-> Symbolize the request, ground it in a reusable capability graph, and solve it within the resulting bounded space.
-
-Enterprise requests may be linguistically diverse, but they often reuse the same entities, operations, dependencies, and workflows.
-
-A symbolic task representation describes what must become true. A capability graph describes what the environment makes possible. Grounding connects the two.
-
-The AutomationBench pilot provides early evidence that this architecture can improve both task progress and efficiency, even when evaluated on task domains that were not used to learn graph co-occurrence.
-
-The graph can then improve with use. Validated trajectories from new workflows and domains can update its relations, allowing the system to accumulate capability knowledge without asking the model to rediscover the whole environment for every request.
-
-Even this MVP produced substantial measured improvements. That is a strong reason to continue toward a more complete implementation and a larger evaluation.
-
----
-
-## References
-
-1. Liu et al. [ToolNet: Connecting Large Language Models with Massive Tools via Tool Graph](https://arxiv.org/abs/2403.00839), 2024.
-2. Liu et al. [ControlLLM: Augment Language Models with Tools by Searching on Graphs](https://arxiv.org/abs/2310.17796), ECCV 2024.
-3. Lee et al. [In-N-Out: A Parameter-Level API Graph Dataset for Tool Agents](https://arxiv.org/abs/2509.01560), 2025.
-4. [Graph-Based Self-Healing Tool Routing for Cost-Efficient LLM Agents](https://arxiv.org/abs/2603.01548), preprint, 2026.
-5. Zapier. [AutomationBench: A Benchmark for AI Agents on Realistic Business Workflows](https://arxiv.org/abs/2604.18934), 2026.
+The hierarchy of methods (static plan < dynamic guidance < constraints) suggests a design principle for SaaS agents: make the structural decisions for the agent and let it spend its reasoning budget on the semantic ones. Which API to call and in what order is determined by the platform graph. What parameters to use and how to interpret the results is where the model's flexibility matters.

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections import OrderedDict
+from difflib import SequenceMatcher
 import json
 import os
 from pathlib import Path
+import re
 from threading import Lock
 import uuid
 
@@ -21,16 +23,36 @@ _retriever: GraphRetriever | None = None
 _plans: OrderedDict[str, set[str]] = OrderedDict()
 _lock = Lock()
 _MAX_PLANS = 10_000
+_MAX_PLAN_TOOLS = 32
+_EXPANSION_TOP_K = 8
+_ACTION_ALIASES = {
+    "fetch": "get",
+    "list": "find",
+    "post": "send",
+    "query": "find",
+    "read": "get",
+    "search": "find",
+    "values": "rows",
+}
+_SERVICE_ALIASES = {
+    "gmail": ("email", "gmail", "inbox"),
+    "google_drive": ("drive", "file", "files", "google doc", "google docs"),
+    "google_sheets": ("google sheet", "google sheets", "sheet", "spreadsheet", "worksheet"),
+    "salesforce": ("crm", "salesforce"),
+    "slack": ("channel", "slack"),
+}
 
 
 def _runtime_validation_schema(schema: dict) -> dict:
-    """Relax OpenAI-strict nullable fields that map to Python defaults."""
+    """Relax OpenAI-strict fields that map to Python defaults."""
     relaxed = dict(schema)
     properties = schema.get("properties", {})
     required = []
     for name in schema.get("required", []):
-        variants = properties.get(name, {}).get("anyOf", [])
-        if not any(variant.get("type") == "null" for variant in variants):
+        property_schema = properties.get(name, {})
+        variants = property_schema.get("anyOf", [])
+        nullable = any(variant.get("type") == "null" for variant in variants)
+        if not nullable and "default" not in property_schema:
             required.append(name)
     relaxed["required"] = required
     return relaxed
@@ -50,48 +72,146 @@ def _get_retriever() -> GraphRetriever:
     return _retriever
 
 
-def ground_task(
-    goal: str,
-    entities: list[str],
-    relations: list[str],
-    constraints: list[str],
-    desired_effects: list[str],
-    unknowns: list[str],
-    success_conditions: list[str],
-    top_k: int = 12,
-) -> str:
-    """Ground a symbolic task in the reusable capability graph.
+def _normalized_tokens(name: str) -> set[str]:
+    expanded = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", name).lower()
+    normalized: set[str] = set()
+    for token in re.findall(r"[a-z0-9]+", expanded):
+        token = _ACTION_ALIASES.get(token, token)
+        if token.endswith("ies") and len(token) > 3:
+            token = token[:-3] + "y"
+        elif token.endswith("s") and not token.endswith("ss") and len(token) > 3:
+            token = token[:-1]
+        normalized.add(token)
+    return normalized
 
-    First translate the complete user request into the symbolic fields below.
-    This function maps those symbols onto tools, entities, operations, and
-    learned relationships, then returns a bounded task subgraph and plan_id.
-    Re-ground only when runtime observations change the problem.
+
+def _mentioned_services(retriever: GraphRetriever, request: str) -> set[str]:
+    normalized = request.lower().replace("_", " ")
+    services = {
+        str(node.attributes.get("service", ""))
+        for node in retriever.graph.nodes.values()
+        if node.kind == "tool" and node.attributes.get("service")
+    }
+    mentioned = {service for service in services if service.replace("_", " ") in normalized}
+    mentioned.update(
+        service
+        for service, aliases in _SERVICE_ALIASES.items()
+        if any(re.search(rf"\b{re.escape(alias)}\b", normalized) for alias in aliases)
+    )
+    return mentioned
+
+
+def _focused_tool_names(
+    retriever: GraphRetriever,
+    request: str,
+    *,
+    limit: int,
+) -> list[str]:
+    exact = list(
+        dict.fromkeys(
+            token for token in re.findall(r"[A-Za-z0-9_]+", request) if token in retriever.tool_info
+        )
+    )
+    services = _mentioned_services(retriever, request)
+    request_tokens = _normalized_tokens(request)
+    action_tokens = request_tokens.intersection(
+        {"add", "archive", "create", "delete", "find", "get", "remove", "send", "update"}
+    )
+    if re.search(r"\badd\s+(?:a\s+)?tool", request.lower()):
+        action_tokens.discard("add")
+    bm25_names = [
+        item["name"] for item in retriever.registry.bm25(request, top_k=len(retriever.tool_info))
+    ]
+    bm25_rank = {name: index for index, name in enumerate(bm25_names)}
+    candidates: list[tuple[tuple[float, ...], str]] = []
+    for name in retriever.tool_info:
+        if name in exact:
+            continue
+        node = retriever.graph.nodes[f"tool:{name}"]
+        service = str(node.attributes.get("service", ""))
+        if services and service not in services:
+            continue
+        candidate_tokens = _normalized_tokens(name)
+        operation = _ACTION_ALIASES.get(str(node.attributes.get("operation", "")), "")
+        action_match = operation in action_tokens or bool(
+            action_tokens.intersection(candidate_tokens)
+        )
+        overlap = len(request_tokens.intersection(candidate_tokens))
+        rank_score = 1.0 - bm25_rank.get(name, len(bm25_names)) / max(1, len(bm25_names))
+        score = (
+            float(action_match),
+            float(overlap),
+            rank_score,
+            SequenceMatcher(None, request.lower(), name.lower()).ratio(),
+        )
+        candidates.append((score, name))
+    candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    return (exact + [name for _score, name in candidates])[:limit]
+
+
+def _tool_suggestions(
+    retriever: GraphRetriever,
+    requested: str,
+    allowed: set[str],
+    *,
+    limit: int = 5,
+) -> list[dict[str, object]]:
+    service_names: set[str] = {
+        str(node.attributes.get("service", ""))
+        for node in retriever.graph.nodes.values()
+        if node.kind == "tool" and node.attributes.get("service")
+    }
+    services = sorted(service_names, key=lambda service: len(service), reverse=True)
+    requested_service = next(
+        (
+            service
+            for service in services
+            if requested == service or requested.startswith(service + "_")
+        ),
+        "",
+    )
+    requested_tokens = _normalized_tokens(requested)
+    candidates: list[tuple[tuple[float, ...], str]] = []
+    for name in retriever.tool_info:
+        node = retriever.graph.nodes[f"tool:{name}"]
+        service = str(node.attributes.get("service", ""))
+        if requested_service and service != requested_service:
+            continue
+        operation = _ACTION_ALIASES.get(str(node.attributes.get("operation", "")), "")
+        candidate_tokens = _normalized_tokens(name)
+        score = (
+            float(operation in requested_tokens),
+            float(len(requested_tokens.intersection(candidate_tokens))),
+            SequenceMatcher(None, requested, name).ratio(),
+        )
+        candidates.append((score, name))
+    candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    suggestions: list[dict[str, object]] = []
+    for _score, name in candidates[:limit]:
+        info = retriever.tool_info[name]
+        effects = retriever.tool_effects.get(name, [])
+        suggestion: dict[str, object] = {
+            "name": name,
+            "description": info["description"].splitlines()[0][:160],
+            "in_plan": name in allowed,
+        }
+        if effects:
+            suggestion["effect"] = effects[0]
+        suggestions.append(suggestion)
+    return suggestions
+
+
+def ground_task(request: str) -> str:
+    """Ground the complete user request in the reusable capability graph.
 
     Args:
-        goal: Provider-independent outcome that must become true.
-        entities: Named or typed objects and their roles, such as "Jordan Lee: contact".
-        relations: Relevant relations, such as "email belongs to contact".
-        constraints: Filters, exclusions, policies, and other restrictions.
-        desired_effects: Fields or states that should change.
-        unknowns: Values that tools must resolve before mutation.
-        success_conditions: Observable conditions that prove completion.
-        top_k: Maximum candidate tools to return, from 1 to 20.
+        request: The complete user request, including constraints and success criteria.
 
     Returns:
-        JSON containing the symbolic task, plan_id, graph version, grounded tools,
-        and graph relations.
+        JSON containing a bounded set of recommended tools, graph relations, and plan_id.
     """
-    symbolic_task = SymbolicTask(
-        goal=goal,
-        entities=tuple(entities),
-        relations=tuple(relations),
-        constraints=tuple(constraints),
-        desired_effects=tuple(desired_effects),
-        unknowns=tuple(unknowns),
-        success_conditions=tuple(success_conditions),
-    )
     retriever = _get_retriever()
-    result = retriever.retrieve(symbolic_task, top_k=top_k)
+    result = retriever.retrieve(SymbolicTask(goal=request), top_k=16)
     plan_id = uuid.uuid4().hex
     allowed = {tool["name"] for tool in result["tools"]}
     with _lock:
@@ -104,39 +224,117 @@ def ground_task(
     return json.dumps(result, separators=(",", ":"))
 
 
+def expand_graph_plan(plan_id: str, request: str) -> str:
+    """Add tools for a focused missing capability to an existing graph plan.
+
+    Args:
+        plan_id: Exact plan_id returned by ground_task.
+        request: Focused description of the missing capability. Use exact service and action terms.
+
+    Returns:
+        JSON containing only newly added tool schemas and the updated plan size.
+    """
+    retriever = _get_retriever()
+    with _lock:
+        current = _plans.get(plan_id)
+        if current is None:
+            raise ValueError("Unknown or expired grounded plan. Call ground_task again.")
+        allowed = set(current)
+        available_slots = _MAX_PLAN_TOOLS - len(allowed)
+        _plans.move_to_end(plan_id)
+    if available_slots <= 0:
+        return json.dumps(
+            {
+                "error": {
+                    "code": "PLAN_AT_CAPACITY",
+                    "message": "The bounded plan cannot add more tools.",
+                    "action": "Use exact tools already returned; do not expand this plan again.",
+                },
+                "plan_id": plan_id,
+                "plan_size": len(allowed),
+                "max_plan_size": _MAX_PLAN_TOOLS,
+            },
+            separators=(",", ":"),
+        )
+
+    matched_names = _focused_tool_names(retriever, request, limit=_EXPANSION_TOP_K)
+    candidate_names = [name for name in matched_names if name not in allowed]
+    with _lock:
+        current = _plans.get(plan_id)
+        if current is None:
+            raise ValueError("Unknown or expired grounded plan. Call ground_task again.")
+        available_slots = max(0, _MAX_PLAN_TOOLS - len(current))
+        added_names = candidate_names[:available_slots]
+        current.update(added_names)
+        _plans.move_to_end(plan_id)
+        plan_size = len(current)
+    response = {
+        "plan_id": plan_id,
+        "request": request,
+        "added_tools": [retriever.describe_tool(name) for name in added_names],
+        "matched_tool_names": matched_names,
+        "plan_size": plan_size,
+        "max_plan_size": _MAX_PLAN_TOOLS,
+        "remaining_slots": _MAX_PLAN_TOOLS - plan_size,
+    }
+    return json.dumps(response, separators=(",", ":"))
+
+
 def execute_graph_tool(
     world: WorldState,
     plan_id: str,
     tool_name: str,
-    arguments: str,
+    argument_names: list[str],
+    argument_values: list[str],
 ) -> str:
-    """Execute a tool selected by grounding a symbolic task.
+    """Execute a tool already present in a grounded or expanded graph plan.
 
     Args:
         world: Current benchmark world, injected automatically.
         plan_id: Exact plan_id returned by ground_task.
-        tool_name: Exact candidate tool name returned by ground_task.
-        arguments: JSON object encoded as a string and matching the tool schema.
+        tool_name: Exact tool name returned by ground_task or expand_graph_plan.
+        argument_names: Tool parameter names in the same order as argument_values.
+        argument_values: Tool parameter values; JSON scalars and objects are decoded automatically.
 
     Returns:
         The selected tool's JSON result.
     """
     with _lock:
-        allowed = _plans.get(plan_id)
-    if allowed is None:
-        raise ValueError("Unknown or expired grounded plan. Call ground_task again.")
-    if tool_name not in allowed:
-        raise ValueError(
-            f"Tool {tool_name!r} is outside graph plan {plan_id}. "
-            "Call ground_task with a revised symbolic task to add capabilities."
-        )
+        current = _plans.get(plan_id)
+        if current is None:
+            raise ValueError("Unknown or expired grounded plan. Call ground_task again.")
+        allowed = set(current)
+        _plans.move_to_end(plan_id)
 
     retriever = _get_retriever()
     node = retriever.graph.nodes.get(f"tool:{tool_name}")
     if node is None:
-        raise ValueError(
-            f"Tool {tool_name!r} is missing from the loaded capability graph. "
-            "Rebuild the graph artifact."
+        return json.dumps(
+            {
+                "error": {
+                    "code": "UNKNOWN_TOOL",
+                    "requested": tool_name,
+                    "message": "Use an exact tool name returned by the graph.",
+                    "suggestions": _tool_suggestions(retriever, tool_name, allowed),
+                    "action": (
+                        "Retry an exact in-plan suggestion, or call expand_graph_plan "
+                        "with a focused capability request."
+                    ),
+                }
+            },
+            separators=(",", ":"),
+        )
+    if tool_name not in allowed:
+        return json.dumps(
+            {
+                "error": {
+                    "code": "TOOL_NOT_IN_PLAN",
+                    "requested": tool_name,
+                    "message": "This valid tool is not in the current bounded plan.",
+                    "action": "Call expand_graph_plan, then retry with the same plan_id.",
+                }
+            },
+            separators=(",", ":"),
         )
     service = str(node.attributes.get("service", ""))
     allowed_services = world.meta.allowed_services
@@ -157,19 +355,21 @@ def execute_graph_tool(
             }
         )
 
+    if len(argument_names) != len(argument_values):
+        raise ValueError("argument_names and argument_values must have the same length")
+    arguments: dict[str, object] = {}
+    for name, value in zip(argument_names, argument_values, strict=True):
+        try:
+            arguments[name] = json.loads(value)
+        except json.JSONDecodeError:
+            arguments[name] = value
     schema = retriever.tool_info[tool_name]["parameters"]
     try:
-        parsed = json.loads(arguments)
-    except json.JSONDecodeError as exc:
-        raise ValueError("arguments must be a JSON object encoded as a string") from exc
-    if not isinstance(parsed, dict):
-        raise ValueError("arguments must decode to a JSON object")
-    try:
-        validate(instance=parsed, schema=_runtime_validation_schema(schema))
+        validate(instance=arguments, schema=_runtime_validation_schema(schema))
     except ValidationError as exc:
         raise ValueError(f"Arguments do not match {tool_name}: {exc.message}") from exc
 
-    return retriever.registry.execute(tool_name, arguments, world=world)
+    return retriever.registry.execute(tool_name, json.dumps(arguments), world=world)
 
 
 def reset_graph_runtime() -> None:
